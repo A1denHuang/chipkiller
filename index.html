@@ -3,13 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ChipKiller</title>
 <meta name="description" content="数字 IC 验证闯关学习：先学后练，错题间隔复习。">
-<meta name="theme-color" content="#2446e0">
+<meta name="theme-color" content="#3b5bdb">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ChipKiller">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>
 /* 版图配色：金属蓝为主，接触孔黄为辅，多晶硅红作强调 */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1033);--ink:light-dark(#10153a,#eef0ff);--soft:light-dark(#eceffd,#1a2054);--line:light-dark(#c3caf0,#3a438c);--mut:light-dark(#515a86,#b0b8e6);--blue:#2446e0;--act:light-dark(#2446e0,#8fa3ff);--on:light-dark(#fff,#0c1033);--yel:#ffd22e;--red:light-dark(#cf2433,#ff8d92);--redbg:light-dark(#ffe6e6,#471a33);--ok:light-dark(#00705f,#5fe0c8);--okbg:light-dark(#dbf6ef,#0e3d47)}
+:root{color-scheme:light dark;--card:light-dark(#fff,#151b48);--bg:light-dark(#f6f8fc,#0c1033);--ink:light-dark(#10153a,#eef0ff);--soft:light-dark(#e8edfb,#1a2054);--line:light-dark(#c3caf0,#3a438c);--mut:light-dark(#515a86,#b0b8e6);--blue:#3b5bdb;--act:light-dark(#3655d0,#8fa3ff);--on:light-dark(#fff,#0c1033);--yel:#ffd22e;--red:light-dark(#cf2433,#ff8d92);--redbg:light-dark(#ffe6e6,#471a33);--ok:light-dark(#00705f,#5fe0c8);--okbg:light-dark(#dbf6ef,#0e3d47)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -92,7 +92,28 @@ pre b{color:var(--act)}
 button.nd.todo,button.nd.done,div.nd.gray{background:none;color:inherit}
 .nd.now b{outline:5px solid #ffd22e;outline-offset:4px}
 .nd:focus-visible{outline:0;box-shadow:none}.nd:focus-visible b{outline:4px solid var(--ink);outline-offset:4px}
-.pop{position:absolute;z-index:3;left:50%;transform:translateX(-50%);width:min(320px,100%);background:var(--bg);border:2px solid var(--act);border-radius:14px;padding:16px;display:grid;gap:10px;scroll-margin:170px 0 20px;box-shadow:0 10px 30px #0005}.pop h3{margin:0;font-size:18px;line-height:1.35}.pop p{font-size:14px;color:var(--mut)}
+.pop{position:absolute;z-index:3;left:50%;transform:translateX(-50%);width:min(320px,100%);background:var(--bg);border:2px solid var(--act);border-radius:14px;padding:16px;display:grid;gap:10px;scroll-margin:180px 0 20px;box-shadow:0 10px 30px #0005}.pop h3{margin:0;font-size:18px;line-height:1.35}.pop p{font-size:14px;color:var(--mut)}
+/* 首页层次：只有当前章和当前关用实心蓝，其余未学习的用浅蓝 */
+.hd .col,.way{max-width:600px}.hr{min-height:48px}.hr h1{font-size:23px;white-space:nowrap}
+.hr .me{border:1.5px solid #ffffff80;border-radius:9px;min-height:34px;padding:0 10px;white-space:nowrap}.hr .pill{white-space:nowrap}
+.sub2{background:var(--bg);border-bottom:1px solid var(--line)}.chips{padding-block:7px}
+.chips button,.chips .live,.chips .done{min-height:44px;background:none;border-block:4px solid transparent;border-radius:0;padding:0 6px;color:var(--mut);font-weight:400}
+.chips .done{color:var(--ink)}.chips .done::before{content:"✓ ";font-weight:700}
+.chips .cur{color:var(--act);font-weight:700;border-bottom-color:var(--act)}.chips{padding-block:0}.sub2 :focus-visible{outline-color:var(--act);box-shadow:none}
+.ban.todo{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.ban.todo i{background:var(--soft)}.ban.todo em{background:var(--act)}
+.ban.todo.cur{background:var(--blue);color:#fff;box-shadow:none}.ban.cur i{background:#2541ad}.ban.todo.cur em{background:#ffd22e}
+.rd{fill:none;stroke:light-dark(#d3daea,#2b3470);stroke-width:10;stroke-linecap:round}.rd.lit{stroke:#ffd22e}
+.nd{gap:12px}.nd.todo b{background:light-dark(#dbe3ff,#29347c);color:light-dark(#3450c4,#c3cdff);--edge:light-dark(#b3c1f2,#1b2358)}
+.nd.now b{background:var(--blue);color:#fff;--edge:#2541ad}.nd code{font:700 17px/1 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;letter-spacing:-.02em}.nd code.s{font-size:14px}
+.nd.now b{animation:pulse 2.2s ease-in-out infinite}@keyframes pulse{50%{outline-offset:7px}}
+.nd i{position:absolute;top:16px;font:700 14px/1 inherit;font-style:normal;font-size:14px;line-height:20px;white-space:nowrap;background:var(--card);color:var(--act);border:2px solid var(--act);border-radius:9px;padding:5px 10px}
+.nd i.l{right:calc(50% + 58px)}.nd i.r{left:calc(50% + 58px)}
+.pop{background:var(--card)}.opt button{background:var(--card)}
+.side{display:none}
+@media (max-width:350px){.hr h1{font-size:19px}}
+@media (min-width:1000px){.home .col{max-width:980px}.way{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 48px;align-items:start}.side{display:grid;gap:14px;position:sticky;top:167px;margin-top:22px}.hr .pill{display:none}
+.side section{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}.side h2{font-size:17px}.side p{font-size:14px;color:var(--mut)}.side p strong{display:block;font-size:17px;color:var(--ink)}
+.side ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px}.side li{display:grid;grid-template-columns:1fr auto;gap:4px}.side li i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.side li em{display:block;height:100%;background:#ffd22e}}
 /* 时序余量 */
 .adj{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.adj div{display:flex;align-items:center;border:2px solid var(--line);border-radius:10px;padding-left:10px}.adj b{flex:1;font-size:14px}.adj button{width:44px;font-size:22px;font-weight:700;color:var(--act)}.adj span{min-width:26px;text-align:center;font-weight:700}
 .pathb{position:relative;display:flex;height:44px;background:var(--soft);border-radius:8px;margin-block:6px}.pathb em{display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;color:#fff;overflow:hidden}.pathb .b0{background:#1730a3;border-radius:8px 0 0 8px}.pathb .b1{background:var(--blue)}.pathb .b2{background:#c42a35}.pathb .cur{position:absolute;top:-6px;bottom:-6px;border-left:4px solid #ffb800;margin-left:-2px;z-index:1}
@@ -1661,22 +1682,28 @@ const due=()=>Object.keys(S.rev).filter(k=>Q(k)&&S.rev[k].due<=day());
 /* ---------- 画面 ---------- */
 const X=[0,46,74,46,0,-46,-74,-46],H=116;
 const IC={play:'<path d="M-8-12v24l20-12z"/>',ok:'<path d="M-13 0l9 10 17-20" fill="none" stroke="currentColor" stroke-width="6"/>',star:'<path d="M0-16l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/>',lock:'<path d="M-10-2h20v14h-20zM-6-2v-5a6 6 0 0 1 12 0v5" fill="none" stroke="currentColor" stroke-width="4"/>'};
+const GL={"d1":"01","d2":"A·B","d3":"MUX","d4":"0→1","e1":"DFF","e2":"÷2","e3":"FSM","e4":"1011","g1":"Tsu","g2":"MHz","g3":"skew","g4":"+ns","m1":"X?","m2":"2FF","m3":"req","m4":"FIFO","q1":"full","q2":"N=?","q3":"gray","q4":"RAM","v1":"wire","v2":"[7:0]","v3":"&&","v4":".a()","a1":"@(*)","a2":"=","a3":"<=","a4":"else","h1":"↑","h2":"3段","h3":"÷3","h4":"arb","y1":"tb","y2":"clk","y3":"$","y4":"0/1","b1":"0/X","b2":"[$]","b3":"task","b4":"intf","b5":"cb","o1":"new","o2":"copy","o3":"ext","o4":"virt","t1":"fork","t2":"any","t3":"mbx","t4":"key","0a":"rand","0b":"with","1a":"{}","1b":":=","2a":"->","2b":"<->","3a":"[i]","3b":"sum","4a":"len","4b":"4KB","5a":"cg","5b":"@","6a":"bins","6b":"≥N","7a":"ign","7b":"=>","8a":"A×B","8b":"!A","9a":"P","9b":"100%","10a":"now","10b":"@clk","11a":"|->","11b":"✓?","12a":"##1","12b":"[*n]","13a":"rose","13b":"past","14a":"rdy","14b":"bind","p1":"env","p2":"run","p3":"info","p4":"obj","f1":"new","f2":"A→B","f3":"cfg","f4":"vif","s1":"item","s2":"seq","s3":"drv","s4":"vseq","c1":"port","c2":"ap","c3":"==","c4":"ref","r1":"reg","r2":"bus","r3":"rd","r4":"mir","w1":"v&r","w2":"stop","w3":"lock","w4":"skid","k1":"PSEL","k2":"R/W","k3":"wait","k4":"SVA","i1":"pipe","i2":"INCR","i3":"RDY","i4":"arb","z1":"5ch","z2":"LEN","z3":"ID","z4":"×N","z5":"RESP","j1":"UART","j2":"SPI","j3":"I²C","j4":"CDC"};
+const gl=v=>`<code class="${GL[v.id].length>4?'s':''}" aria-hidden="true">${esc(GL[v.id])}</code>`;
 const nextLv=()=>{const o=Object.values(LV).filter(v=>S.lv[v.id]==null);return o.find(v=>v.t==S.tr)||null};
 function home(){
  const T=TRACKS[S.tr],d=due(),nx=nextLv();
  const chap=T.ch.map((c,ci)=>{const k=c.lv.filter(v=>S.lv[v.id]!=null).length,n=c.lv.length,all=c.les&&k==n;
-  const pts=c.lv.map((v,i)=>[150+X[i%8],i*H+48]),path='M'+pts.map((p,i)=>i?`C${pts[i-1][0]} ${p[1]-H/2} ${p[0]} ${p[1]-H/2} ${p[0]} ${p[1]}`:p.join(' ')).join('');
-  return `<section class="chap" id="ch${ci}"><div class="ban ${all?'done':c.les?'todo':'gray'}"><div><h2>${c.n}</h2><p>${all?'已学完':c.les?`${k}/${n} 关`:'开发中'}</p></div>${c.les&&!all?`<i><em style="width:${k/n*100}%"></em></i>`:''}</div>
-  <div class="path" style="height:${n*H}px"><svg width="300" height="${n*H}" viewBox="0 0 300 ${n*H}" aria-hidden="true"><path d="${path}" fill="none" stroke="${c.les?'#e5404a':'var(--line)'}" stroke-width="10"/></svg>
+  const pts=c.lv.map((v,i)=>[150+X[i%8],i*H+48]),cur=nx&&nx.c==ci,path=pts.slice(1).map((p,i)=>{const o=pts[i];return [S.lv[c.lv[i].id]!=null,`<path class="rd ${c.lv[i].id&&S.lv[c.lv[i].id]!=null?'lit':''}" d="M${o.join(' ')}C${o[0]} ${p[1]-H/2} ${p[0]} ${p[1]-H/2} ${p.join(' ')}"/>`]}).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
+  return `<section class="chap" id="ch${ci}"><div class="ban ${all?'done':c.les?'todo':'gray'} ${cur?'cur':''}"><div><h2>${c.n}</h2><p>${all?'已学完':c.les?`${k}/${n} 关`:'开发中'}</p></div>${c.les&&!all?`<i><em style="width:${k/n*100}%"></em></i>`:''}</div>
+  <div class="path" style="height:${n*H}px"><svg width="300" height="${n*H}" viewBox="0 0 300 ${n*H}" aria-hidden="true">${path}</svg>
   ${c.lv.map((v,i)=>{const pos=`style="top:${i*H+14}px;left:calc(50% + ${X[i%8]}px)"`,ok=v.id&&S.lv[v.id]!=null,ic=k=>`<svg viewBox="-24 -24 48 48" width="42" height="42" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
    if(!v.id)return `<div class="nd gray" ${pos}><b>${ic('lock')}</b><span>${v.n}</span></div>`;
    const now=nx&&nx.id==v.id;
-   return `<button class="nd ${ok?'done':'todo'} ${now?'now':''}" ${pos} id="n${v.id}" data-a="sel" data-v="${v.id}" aria-expanded="${U.sel==v.id}" aria-label="${v.n}，${ok?'已学完':'未学习'}"><b>${ic(ok?'ok':v.fin?'star':'play')}</b><span>${v.n}</span></button>`+
+   return `<button class="nd ${ok?'done':'todo'} ${now?'now':''}" ${pos} id="n${v.id}" data-a="sel" data-v="${v.id}" aria-expanded="${U.sel==v.id}" aria-label="${v.n}，${ok?'已学完':'未学习'}"><b>${ok?ic('ok'):v.fin?ic('star'):gl(v)}</b><span>${v.n}</span>${now&&U.sel!=v.id?`<i class="${X[i%8]<0?'r':'l'}" aria-hidden="true">开始</i>`:''}</button>`+
     (U.sel==v.id?`<div class="pop" style="top:${i*H+116}px"><h3>${c.n}：${v.n}</h3><p>${v.fin?'从本章随机抽 10 题，检验掌握程度':`${v.cards.length} 张知识卡，${v.qs.length} 道题`}${ok?`。上次首次答对 ${S.lv[v.id]} 题`:''}</p><button class="go" id="start" data-a="start">${v.fin?'开始挑战':ok?'再学一遍':'开始'}</button>${v.fin?'':'<button class="sec" id="drill" data-a="drill">跳过讲解，直接做题</button>'}</div>`:'')}).join('')}</div></section>`}).join('');
- return `<header class="hd"><div class="col"><div class="hr"><h1>ChipKiller</h1>${d.length?`<button id="rev" class="pill" data-a="rev">复习 ${d.length} 题</button>`:''}<button id="me" data-a="me">我的进度</button></div>
- <nav class="tabs" aria-label="知识类型">${TRACKS.map((t,i)=>`<button id="t-${i}" data-a="track" data-v="${i}" aria-pressed="${i==S.tr}">${t.n}</button>`).join('')}</nav>
- <nav class="chips" aria-label="章节">${T.ch.map((c,i)=>`<button id="j${i}" data-a="jump" data-v="${i}" class="${c.les?(c.lv.every(v=>S.lv[v.id]!=null)?'done':'live'):''}">${c.n}</button>`).join('')}</nav></div></header>
- <main class="col way">${chap}</main>`}
+ const any=Object.keys(S.lv).length,tot=Object.keys(LV).length;
+ const side=`<aside class="side" aria-label="学习概况"><section><h2>下一关</h2>${nx?`<p><strong>${nx.n}</strong>${T.ch[nx.c].n}，${nx.fin?'随机抽 10 题':`${nx.cards.length} 张知识卡，${nx.qs.length} 道题`}</p><button class="go" id="snx" data-a="snx">开始</button>`:`<p>${T.n} 已全部学完。</p>`}</section>
+ <section><h2>错题复习</h2>${d.length?`<p>今天有 ${d.length} 道要复习。</p><button class="sec" id="srev" data-a="rev">去复习</button>`:'<p>今天没有要复习的错题。</p>'}</section>
+ <section><h2>${T.n} 进度</h2><ul>${T.ch.map(c=>{const k=c.lv.filter(v=>v.id&&S.lv[v.id]!=null).length;return `<li><span>${c.n}</span><span class="n">${k}/${c.lv.length}</span><i><em style="width:${k/c.lv.length*100}%"></em></i></li>`}).join('')}</ul></section></aside>`;
+ return `<div class="home"><header class="hd"><div class="col"><div class="hr"><h1>ChipKiller</h1>${d.length?`<button id="rev" class="pill" data-a="rev">复习 ${d.length} 题</button>`:''}<button id="me" class="me" data-a="me" aria-label="我的进度，已学完 ${any} 关，共 ${tot} 关">进度 ${any}/${tot}</button></div>
+ <nav class="tabs" aria-label="知识类型">${TRACKS.map((t,i)=>`<button id="t-${i}" data-a="track" data-v="${i}" aria-pressed="${i==S.tr}">${t.n}</button>`).join('')}</nav></div>
+ <div class="sub2"><div class="col"><nav class="chips" aria-label="章节">${T.ch.map((c,i)=>`<button id="j${i}" data-a="jump" data-v="${i}" class="${c.les?(c.lv.every(v=>S.lv[v.id]!=null)?'done':'live'):''}">${c.n}</button>`).join('')}</nav></div></div></header>
+ <main class="col way"><div>${chap}</div>${side}</main></div>`}
 function me(){
  const all=Object.keys(S.rev).filter(Q),d=due(),next=all.map(k=>S.rev[k].due).sort()[0],any=Object.keys(S.lv).length,tot=Object.keys(LV).length;
  return `<header class="top sub"><div class="col"><button id="back" data-a="home">‹ 路线</button><h1>我的进度</h1><p>已学完 ${any} 关，目前开放 ${tot} 关。</p></div></header>
@@ -1754,7 +1781,8 @@ function done(){const n=S.ids.length,g=n-S.miss.length;
 function render(top){const f=document.activeElement&&document.activeElement.id;
  $('#app').innerHTML={home,me,learn,quiz,done}[S.view]();save();
  if(top){const n=S.view=='home'&&($('#n'+(LV[S.cur].t==S.tr&&S.lv[S.cur]==null?S.cur:(nextLv()||{}).id)));scrollTo(0,0);if(n&&(n.classList.contains('now')||S.lv[S.cur]!=null)){const y=n.getBoundingClientRect().top+scrollY-innerHeight*.42;scrollTo(0,Math.max(0,y))}}
- if(S.view=='home'){const c=U.jp??(LV[S.cur].t==S.tr?LV[S.cur].c:0),e=$('#j'+c);if(e)$('.chips').scrollLeft=e.offsetLeft-($('.chips').clientWidth-e.offsetWidth)/2}else if(f){const e=document.getElementById(f);if(e&&!e.disabled)e.focus({preventScroll:true})}}
+ if(S.view=='home'){const c=U.jp??(LV[S.cur].t==S.tr?LV[S.cur].c:0),e=$('#j'+c);if(e)$('.chips').scrollLeft=e.offsetLeft-($('.chips').clientWidth-e.offsetWidth)/2}else if(f){const e=document.getElementById(f);if(e&&!e.disabled)e.focus({preventScroll:true})}
+ if(S.view=='home')spy()}
 
 /* ---------- 操作 ---------- */
 const go=v=>{S.view=v;resetU();render(1)};
@@ -1774,6 +1802,7 @@ const A={
    for(const k in src){const n=Math.trunc(+src[k]);if(Object.hasOwn(LV,k)&&n>=0&&n<=LV[k].qs.length)b[k]=n}
    for(const k in o.rev){const x=o.rev[k];if(Q(k)&&/^\d{4}-\d\d-\d\d$/.test(x.due)&&GAP[x.step])v[k]={step:+x.step,due:x.due}}
    if(!o.rev)throw 0;S.lv=b;S.rev=v;U.bk=false;U.msg='进度已恢复。'}catch(e){U.msg='这段备份码不完整，请重新复制一次。'}render()},
+ snx(){S.cur=nextLv().id;A.start()},
  ask(){U.ask=!U.ask;render()},wipe(){S=fresh();go('home')},
  sel(v){U.sel=U.sel==v?null:v;S.cur=v;render();const p=$('.pop');if(p)p.scrollIntoView({block:'nearest'})},
  sp(v){U.sp=v;U.cnt=null;U.smp=[];render()},
@@ -1798,6 +1827,9 @@ const A={
 };
 $('#app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v==null?undefined:b.dataset.a=='sel'?b.dataset.v:+b.dataset.v);else if(U.sel&&!e.target.closest('.pop')){U.sel=null;render()}});
 $('#app').addEventListener('keydown',e=>{const g=e.target.closest('g[data-a]');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();A[g.dataset.a](+g.dataset.v)}});
+const spy=()=>{if(S.view!='home')return;const t=$('.hd').offsetHeight+60,c=[...document.querySelectorAll('.chap')];let k=0;c.forEach((e,i)=>{if(e.getBoundingClientRect().top<t)k=i});if(k&&scrollY+innerHeight>=document.documentElement.scrollHeight-4)k=c.length-1;
+ document.querySelectorAll('.chips button').forEach((b,i)=>{const on=i==k;if(on!=b.classList.contains('cur')){b.classList.toggle('cur',on);on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');if(on){const n=$('.chips');n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2}}})};
+addEventListener('scroll',spy,{passive:true});
 render(1);
 }
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})</script></body></html>
