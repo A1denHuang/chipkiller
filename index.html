@@ -93,6 +93,10 @@ button.nd.todo,button.nd.done,div.nd.gray{background:none;color:inherit}
 .nd.now b{outline:5px solid #ffd22e;outline-offset:4px}
 .nd:focus-visible{outline:0;box-shadow:none}.nd:focus-visible b{outline:4px solid var(--ink);outline-offset:4px}
 .pop{position:absolute;z-index:3;left:50%;transform:translateX(-50%);width:min(320px,100%);background:var(--bg);border:2px solid var(--act);border-radius:14px;padding:16px;display:grid;gap:10px;scroll-margin:170px 0 20px;box-shadow:0 10px 30px #0005}.pop h3{margin:0;font-size:18px;line-height:1.35}.pop p{font-size:14px;color:var(--mut)}
+/* 拼代码 */
+.asm,.pool{display:flex;flex-wrap:wrap;gap:8px}.asm{min-height:116px;align-content:flex-start;background:var(--soft);border:2px solid var(--soft);border-radius:12px;padding:12px}.asm span{color:var(--mut);font:15px/1.6 "Noto Sans SC","PingFang SC",sans-serif}
+.asm button,.pool button{border:2px solid var(--line);border-radius:9px;background:var(--bg);padding:6px 12px;font-size:15px;font-weight:700}.asm button{border-color:var(--act)}.pool button:disabled{opacity:.28}
+.asm.good{border-color:var(--ok);background:var(--okbg)}.asm.bad{border-color:var(--red);background:var(--redbg)}
 /* 通用色 */
 
 .todo{background:var(--blue);color:#fff}.done{background:#ffd22e;color:#10153a}.gray{background:light-dark(#e6e7eb,#262a3d);color:light-dark(#5d616e,#a0a5b8)}
@@ -286,6 +290,70 @@ qs:[
  {id:'cl8',k:'合并多次仿真',type:'opt',q:'共 8 个 bin。种子 A 点亮 0、1、2，种子 B 点亮 2、3。合并后覆盖率是多少？',o:['62.5%','50%','37.5%','25%'],a:1,e:'合并取并集：0、1、2、3，一共 4 个。bin 2 重复了，只算一次，4 ÷ 8 = 50%。'}
 ]}
 ];
+/* 追加题：L 是所属关卡 id。type:'build' 是拼代码，a 为正确顺序，x 为干扰块 */
+const QX=[
+{L:'0a',id:'and2',k:'不等于与范围',type:'grid',q:'点出 addr 所有可能的取值',c:'rand bit [3:0] addr;\nconstraint c {\n  addr >= 8;\n  addr != 10;\n  addr < 13;\n}',f:v=>[8,9,11,12].includes(v),e:'8 到 12 之间去掉 10，剩下 8、9、11、12。注意 >= 包含 8，< 不包含 13。'},
+{L:'0a',id:'mk1',k:'写一个约束块',type:'build',q:'拼出约束：len 在 1 到 64 之间',a:['constraint','c_len','{','len','inside','{[1:64]};','}'],x:['(1, 64);','rand'],e:'约束块的格式是 constraint 名字 { 条件; }。范围要写成 {[1:64]}，外面是花括号，里面是方括号。'},
+{L:'0a',id:'two',k:'多个约束块',type:'opt',q:'调用 randomize() 会怎样？',c:'rand bit [7:0] a;\nconstraint c1 { a < 10; }\nconstraint c2 { a > 20; }',o:['后写的 c2 覆盖 c1','返回 0，随机失败','a 在 10 到 20 之间','随机选一个约束生效'],a:1,e:'分成几个约束块写，效果和写在一起一样，必须同时成立。小于 10 又大于 20 不可能，所以失败。'},
+{L:'0b',id:'rc2',k:'randc 加约束',type:'opt',q:'x 每几次随机完成一轮？',c:'randc bit [1:0] x;\nconstraint c { x != 3; }',o:['2 次','4 次','3 次','没有固定的轮次'],a:2,e:'合法值只有 0、1、2 三个。randc 把所有合法值各取一次才开始新的一轮，所以是 3 次。'},
+{L:'0b',id:'mk2',k:'内联约束加检查',type:'build',q:'拼出代码：这次要求 len 等于 8，失败就停下',a:['if (!','p.randomize()','with','{ len == 8; }',')','$fatal(1);'],x:['inside','if ('],e:'with 紧跟在 randomize() 后面。整个调用返回 0 表示失败，所以前面要加 !。'},
+{L:'0b',id:'wi3',k:'内联约束用外部变量',type:'grid',q:'这次随机后，addr 可能是哪些值？',c:'// 类中\nconstraint c { addr % 2 == 0; }\n\n// 调用处\nint limit = 5;\nok = p.randomize() with { addr < limit; };',f:v=>v<5&&v%2==0,e:'类里没有 limit，就使用调用处的变量，值是 5。小于 5 的偶数是 0、2、4。'},
+{L:'1a',id:'in3',k:'inside 的等价写法',type:'opt',mono:1,q:'和 addr inside {[4:7]} 等价的是哪个？',o:['addr > 4 && addr < 7','addr >= 4 || addr <= 7','addr == 4 : 7','addr >= 4 && addr <= 7'],a:3,e:'范围包含两端，所以用 >= 和 <=，并且两个条件要同时成立。写成 || 时，任何值都满足。'},
+{L:'1a',id:'in4',k:'用 $ 表示最大值',type:'grid',q:'点出 addr 所有可能的取值',c:'rand bit [3:0] addr;\nconstraint c { addr inside {0, [14:$]}; }',f:v=>v==0||v>13,e:'4 位变量的最大值是 15，[14:$] 就是 14 和 15，再加上单独列出的 0。'},
+{L:'1a',id:'ds7',k:'三个值的权重',type:'opt',q:'x 等于 2 的概率是多少？',c:'x dist {0 := 2, 1 := 3, 2 := 5};',o:['50%','5%','33.3%','20%'],a:0,e:'总权重 2 + 3 + 5 = 10，2 占 5/10，也就是 50%。'},
+{L:'1a',id:'ds8',k:'权重写反',type:'line',q:'想让写操作占 75%，实际只有 25%。点出要改的那一行',c:'class Tr;\n  rand bit wr;   // 1 表示写\n  constraint c {\n    wr dist {0 := 3, 1 := 1};\n  }\nendclass',a:3,e:'现在读的权重是 3，写的权重是 1，写只占 1/4。应该改成 wr dist {0 := 1, 1 := 3};。'},
+{L:'1b',id:'ds9',k:':= 范围的总权重',type:'opt',q:'x 等于 9 的概率是多少？',c:'x dist {[0:3] := 1, 9 := 4};',o:['80%','50%','40%','25%'],a:1,e:':= 让 0 到 3 每个值各拿 1，一共 4。总权重 4 + 4 = 8，9 占 4/8 = 50%。选 80% 是把它当成 :/ 了。'},
+{L:'1b',id:'mk3',k:'写边界加权',type:'build',q:'拼出约束：0 占 10%，1~254 合占 80%，255 占 10%。从小到大写',a:['len','dist','{','0 := 1,','[1:254] :/ 8,','255 := 1','};'],x:['[1:254] := 8,','inside'],e:'总权重 1 + 8 + 1 = 10。中间的范围要用 :/ 共用 8，写成 := 的话 254 个值各拿 8，两个边界值几乎不会出现。'},
+{L:'2a',id:'im9',k:'两条蕴含',type:'grid',q:'这次随机后，addr 可能是哪些值？',c:'constraint c {\n  kind == 0 -> addr < 4;\n  kind == 1 -> addr > 13;\n}\n\nok = p.randomize() with { kind == 1; };',f:v=>v>13,e:'kind 是 1，第一条不生效，第二条要求 addr 大于 13，4 位变量里只有 14 和 15。'},
+{L:'2a',id:'mk4',k:'写一条蕴含',type:'build',q:'拼出约束：mode 为 1 时，len 必须是 4 的倍数',a:['mode == 1','->','len % 4 == 0',';'],x:['|->','=>','len / 4 == 0'],e:'约束里的蕴含写作 ->。|-> 和 |=> 用在断言里。判断倍数用取余 %。'},
+{L:'2a',id:'im11',k:'if/else 无解',type:'opt',q:'执行这次随机会怎样？',c:'constraint c {\n  if (wr) len > 8;\n  else    len < 4;\n}\n\nok = p.randomize() with { len == 6; };',o:['wr 一定是 1','wr 一定是 0','wr 可以是 0 或 1','随机失败'],a:3,e:'wr 为 1 时 len 要大于 8，wr 为 0 时 len 要小于 4。len 等于 6 两边都不满足，所以无解。'},
+{L:'2b',id:'im12',k:'变量互相限制',type:'grid',q:'点出 a 所有可能的取值',c:'rand bit [3:0] a, b;\nconstraint c {\n  a < b;\n  b < 4;\n}',f:v=>v<3,e:'b 最大是 3，a 又要小于 b，所以 a 最大是 2，可以取 0、1、2。对 b 的限制也传到了 a 上。'},
+{L:'2b',id:'im13',k:'数合法组合',type:'opt',q:'s 等于 0 的概率是多少？',c:'rand bit s;\nrand bit [2:0] d;\nconstraint c { s == 0 -> d == 0; }',o:['1/2','1/8','8/9','1/9'],a:3,e:'s 为 0 时 d 只能是 0，1 种。s 为 1 时 d 有 8 种。一共 9 种，s 为 0 占 1/9。'},
+{L:'2b',id:'im14',k:'solve 顺序写反',type:'line',q:'想让 mode 为 0 和 1 各占一半，但 1 还是很少出现。点出要改的那一行',c:'constraint c {\n  mode == 1 -> len == 0;\n  solve len before mode;\n}',a:2,e:'要先决定 mode，应该写 solve mode before len;。现在先选 len，只有 len 恰好为 0 时，mode 才有机会是 1。'},
+{L:'3a',id:'mk5',k:'写递增约束',type:'build',q:'拼出约束：数组 d 严格递增',a:['foreach','(d[i])','if (i > 0)','d[i] > d[i-1]',';'],x:['for','if (i > 1)','d[i] > d[i+1]'],e:'从 i 大于 0 开始和前一个元素比较。写成 i 大于 1 会漏掉 d[1] 和 d[0] 的比较。'},
+{L:'3a',id:'ar10',k:'foreach 用下标计算',type:'grid',q:'点出数组里会出现的所有值',c:'rand bit [3:0] d[];\nconstraint c {\n  d.size() == 4;\n  foreach (d[i]) d[i] == i * 3;\n}',f:v=>v<=9&&v%3==0,e:'i 从 0 到 3，元素依次是 0、3、6、9。'},
+{L:'3a',id:'ar11',k:'约束数组长度',type:'opt',q:'d 的长度可能是多少？',c:'constraint c {\n  d.size() inside {[2:5]};\n  d.size() % 2 == 0;\n}',o:['2、3、4、5','只能是 2','2 或 4','0、2 或 4'],a:2,e:'两个条件同时成立：2 到 5 之间的偶数，只有 2 和 4。'},
+{L:'3b',id:'ar12',k:'unique 的排列数',type:'opt',q:'d 一共有多少种可能的结果？',c:'rand bit [3:0] d[3];\nconstraint c {\n  unique {d};\n  foreach (d[i]) d[i] < 3;\n}',o:['27','3','1','6'],a:3,e:'三个元素只能是 0、1、2，又不能重复，所以是三个数的全排列：3 × 2 × 1 = 6 种。'},
+{L:'3b',id:'ar13',k:'计算截断后的和',type:'opt',mono:1,q:'d.sum() 的结果是多少？',c:"bit [3:0] d[4] = '{9, 9, 9, 9};",o:['36','4','9','15'],a:1,e:'真实总和是 36，但结果只有 4 位，要减去 16 的倍数：36 - 32 = 4。'},
+{L:'3b',id:'mk6',k:'写不溢出的求和',type:'build',q:'拼出约束：真实总和等于 100',a:['d.sum()','with',"(int'(item))",'== 100',';'],x:['inside','(item)'],e:"with 里先用 int'(item) 扩展位宽，再求和，最后和 100 比较。"},
+{L:'4a',id:'ax9',k:'由字节数求 len',type:'opt',q:'每拍 8 字节，一次突发传 64 字节。len 应该是多少？',o:['8','7','63','3'],a:1,e:'64 ÷ 8 = 8 拍，len 是拍数减 1，所以是 7。'},
+{L:'4a',id:'mk7',k:'写 FIXED 限制',type:'build',q:'拼出约束：FIXED 突发最多 16 拍',a:['burst == FIXED','->','len','inside','{[0:15]}',';'],x:['{[1:16]}','=>'],e:'len 是拍数减 1，1 到 16 拍对应 len 为 0 到 15。'},
+{L:'4a',id:'ax11',k:'INCR 的最大拍数',type:'opt',q:'AXI4 的 INCR 突发，len 等于 255 时传多少拍？',o:['255','128','16','256'],a:3,e:'拍数是 len + 1，255 + 1 = 256，这也是 AXI4 中 INCR 的上限。'},
+{L:'4b',id:'ax12',k:'判断是否跨 4KB',type:'opt',q:'INCR 突发从 0x1F80 开始，共 128 字节。会跨 4KB 边界吗？',o:['不会，最后一个字节是 0x1FFF','会，结束地址是 0x2000','会，超出 128 字节','条件不够，无法判断'],a:0,e:'128 等于 0x80，0x1F80 + 0x80 = 0x2000。最后一个字节在 0x1FFF，刚好没有跨过去。'},
+{L:'4b',id:'ax13',k:'8 字节对齐',type:'grid',q:'地址低 4 位可能是哪些值？',c:'constraint c {\n  size == 3;\n  addr % (1 << size) == 0;\n}',f:v=>v%8==0,e:'1 << 3 等于 8，地址要是 8 的倍数，低 4 位只有 0 和 8。'},
+{L:'4b',id:'ax14',k:'4KB 约束找错',type:'line',q:'仿真里仍然出现了跨 4KB 的突发。点出要改的那一行',c:'constraint c {\n  size == 2;\n  addr % (1 << size) == 0;\n  (addr % 4096) + (len << size) <= 4096;\n}',a:3,e:'总字节数应该是 (len + 1) << size。漏掉加 1，就少算了一拍，会放过刚好多出一拍的突发。'},
+{L:'5a',id:'cv9',k:'没有真正采样',type:'line',q:'功能覆盖率一直是 0%。点出要改的那一行',c:'task run();\n  forever begin\n    @(posedge vif.clk);\n    addr = vif.addr;\n    cg.start();\n  end\nendtask',a:4,e:'start() 只是允许收集，不会采样。这里应该调用 cg.sample();。'},
+{L:'5a',id:'mk8',k:'写带采样事件的覆盖组',type:'build',q:'拼出代码：每个时钟上升沿自动采样 addr',a:['covergroup','cg','@(posedge clk);','coverpoint addr;','endgroup'],x:['class','cg.sample();'],e:'采样事件写在名字后面。有了它，每个上升沿都会自动采样，不用再手动调用 sample()。'},
+{L:'5a',id:'cv11',k:'覆盖点从哪里来',type:'opt',q:'功能覆盖率要覆盖哪些场景，主要依据什么来定？',o:['仿真器自动推断','RTL 有多少行','规格和验证计划','随机种子的数量'],a:2,e:'先从规格里整理出要验证的功能，写进验证计划，再逐条变成覆盖点。工具不知道你关心什么。'},
+{L:'5a',id:'cv12',k:'先赋值再采样',type:'opt',q:'这样写，采到的是什么？',c:'cg.sample();\naddr = vif.addr;   // cg 覆盖的是 addr',o:['这一拍的新地址','两个地址都会采到','编译报错','上一次留下的旧地址'],a:3,e:'sample() 立刻记录 addr 当前的值，这时新地址还没赋进来。两行顺序要对调。'},
+{L:'5b',id:'cv13',k:'修改自动分仓上限',type:'opt',q:'会生成多少个 bin？',c:'bit [5:0] x;\ncovergroup cg;\n  option.auto_bin_max = 8;\n  coverpoint x;\nendgroup',o:['64','6','8','1'],a:2,e:'6 位有 64 种取值，超过上限 8，所以平均分成 8 个 bin，每个含 8 个值。'},
+{L:'5b',id:'cv14',k:'落在同一个仓',type:'grid',q:'采到 6 之后，点出和它在同一个 bin 里的所有值（包括 6）',c:'bit [3:0] x;\ncovergroup cg;\n  option.auto_bin_max = 4;\n  coverpoint x;\nendgroup',f:v=>v>3&&v<8,e:'16 个值分成 4 个 bin，每个 4 个值：0~3、4~7、8~11、12~15。6 在 4~7 里。'},
+{L:'6a',id:'bn9',k:'数一数 bin',type:'opt',q:'一共有多少个 bin？',c:'bins a   = {1, 3, 5};\nbins b[] = {1, 3, 5};',o:['4','2','6','3'],a:0,e:'a 是 1 个 bin，b[] 给 1、3、5 各建一个，共 3 个，加起来是 4 个。'},
+{L:'6a',id:'mk9',k:'写平均分仓',type:'build',q:'拼出代码：把 0 到 255 平均分成 4 个 bin',a:['bins','a[4]','=','{[0:255]}',';'],x:['a[]','(0, 255)'],e:'方括号里写 4，就分成 4 个 bin，每个 64 个值。写 a[] 会得到 256 个 bin。'},
+{L:'6a',id:'bn11',k:'漏写方括号',type:'line',q:'想让每个 opcode 各占一个 bin，结果只采一次就满了。点出要改的那一行',c:'coverpoint op {\n  bins legal = {[0:7]};\n  bins others = default;\n}',a:1,e:'legal 没有方括号，8 个 opcode 共用一个 bin。改成 bins legal[] = {[0:7]};。'},
+{L:'6b',id:'bn12',k:'范围重叠',type:'opt',q:'只采到一次 4，覆盖率是多少？',c:'bins a = {[0:5]};\nbins b = {[4:9]};',o:['50%','100%','40%','0%'],a:1,e:'4 同时在 a 和 b 的范围里，一次采样会点亮两个 bin，所以是 100%。'},
+{L:'6b',id:'bn13',k:'at_least 计算',type:'opt',q:'依次采到 1、2、9。覆盖率是多少？',c:'coverpoint x {\n  option.at_least = 2;\n  bins low  = {[0:7]};\n  bins high = {[8:15]};\n}',o:['100%','75%','0%','50%'],a:3,e:'low 采到了 1 和 2，共 2 次，够了。high 只有 1 次，不够。所以是 1 ÷ 2 = 50%。'},
+{L:'6b',id:'bn14',k:'落进 default 的值',type:'grid',q:'点出会落进 others 的值',c:'// x 是 4 位\nbins a[] = {[0:5]};\nbins b = {[10:12]};\nbins others = default;',f:v=>v>5&&v<10||v>12,e:'0 到 5 归 a，10 到 12 归 b，剩下的 6 到 9 和 13 到 15 都进 default。'},
+{L:'7a',id:'ig9',k:'同时忽略和非法',type:'grid',q:'点出仍然计入覆盖率的值',c:'bins a[] = {[0:9]};\nignore_bins x = {[0:3]};\nillegal_bins y = {9};',f:v=>v>3&&v<9,e:'ignore 去掉 0 到 3，illegal 去掉 9，剩下 4 到 8。'},
+{L:'7a',id:'mk10',k:'写非法值检查',type:'build',q:'拼出代码：12 到 15 是保留值，出现就报错',a:['illegal_bins','rsvd','=','{[12:15]}',';'],x:['ignore_bins','default'],e:'要报错就用 illegal_bins。ignore_bins 只是不统计，不会提醒你。'},
+{L:'7b',id:'ig11',k:'找命中的序列',type:'opt',mono:1,q:'哪串采样值会命中 (0 => 1 => 0)？',o:['0, 1, 1, 0','0, 0, 1, 1','1, 0, 1, 0','1, 1, 0, 0'],a:2,e:'要连续三次采样正好是 0、1、0。1, 0, 1, 0 的后三个就是。0, 1, 1, 0 中间多了一个 1，不算。'},
+{L:'7b',id:'mk11',k:'写状态跳转',type:'build',q:'拼出代码：覆盖 IDLE 到 BUSY 再到 DONE',a:['bins','ok','=','(','IDLE','=>','BUSY','=>','DONE',')',';'],x:['->','{'],e:'翻转 bin 用圆括号，状态之间用 =>。花括号用来列普通取值。'},
+{L:'7b',id:'ig13',k:'多条翻转共用一仓',type:'opt',q:'一共有多少个 bin？',c:'bins t = (1 => 2), (2 => 1);',o:['1','2','3','4'],a:0,e:'t 没有方括号，两条翻转共用一个 bin，出现任意一条就算覆盖。写成 t[] 才会分成 2 个。'},
+{L:'7b',id:'ig14',k:'重复次数的范围',type:'opt',q:'(3 [*2:3]) 表示什么？',o:['2 和 3 交替出现','3 出现 2 次或 3 次，中间可以隔开','从 2 变到 3','连续 2 次或连续 3 次都是 3'],a:3,e:'[*2:3] 表示连续重复 2 到 3 次，也就是 3 => 3 或者 3 => 3 => 3。'},
+{L:'8a',id:'mk12',k:'写一个 cross',type:'build',q:'拼出代码：标签为 x，交叉 cp_op 和 cp_size（先写 cp_op）',a:['x:','cross','cp_op',',','cp_size',';'],x:['&&','bins'],e:'cross 后面用逗号列出要交叉的 coverpoint 标签。'},
+{L:'8a',id:'cr10',k:'重复组合不加分',type:'opt',q:'op 和 size 各有 2 个 bin。依次采到 (RD,0)、(RD,1)、(WR,0)、(RD,0)，cross 覆盖率是多少？',o:['100%','50%','75%','25%'],a:2,e:'一共 4 种组合。(RD,0) 出现两次只算一个，命中 3 种，所以是 75%。'},
+{L:'8a',id:'cr11',k:'最少采样次数',type:'opt',q:'op 有 2 个 bin，size 有 4 个 bin。cross 要到 100%，最少采样几次？',o:['4 次','6 次','8 次','16 次'],a:2,e:'每次采样只能点亮一种组合，共有 2 × 4 = 8 种，所以至少 8 次。'},
+{L:'8b',id:'cr12',k:'|| 选中的组合',type:'grid',q:'点出被忽略的组合。格子编号 = a × 4 + b',c:'// a 和 b 都是 0 到 3，每个值一个 bin\nignore_bins g =\n  binsof(cp_a) intersect {0} ||\n  binsof(cp_b) intersect {3};',f:v=>v<4||v%4==3,e:'a 为 0 的是 0 到 3，b 为 3 的是 3、7、11、15。合起来就是 0、1、2、3、7、11、15。'},
+{L:'8b',id:'cr13',k:'排除后的分母',type:'opt',q:'cross 原本有 6 × 5 种组合，用 ignore_bins 去掉 4 种，用 illegal_bins 去掉另外 2 种。计入覆盖率的有多少种？',o:['30','26','24','28'],a:2,e:'两种 bin 都不计入覆盖率：30 - 4 - 2 = 24。'},
+{L:'8b',id:'cr14',k:'default 不参与 cross',type:'opt',q:'cross 有多少个 bin？',c:'cp_a: coverpoint a {\n  bins lo = {0};\n  bins hi = {3};\n  bins others = default;\n}\ncp_b: coverpoint b;   // 1 位\nx: cross cp_a, cp_b;',o:['4','6','8','3'],a:0,e:'default 不参与 cross。cp_a 只算 lo 和 hi，cp_b 有 2 个，2 × 2 = 4。'},
+{L:'9a',id:'cl9',k:'约束与覆盖点矛盾',type:'opt',q:'跑了 10 万次，bin max 还是 0。最可能的原因是什么？',c:'constraint c { len < 100; }\n\ncoverpoint len { bins max = {255}; }',o:['随机次数不够','at_least 设得太低','bins 少了方括号','约束不允许 len 等于 255'],a:3,e:'约束把 len 限制在 100 以内，255 永远不会出现，跑再多次也没用。'},
+{L:'9a',id:'cl10',k:'能点亮的 bin',type:'grid',q:'点出有可能被点亮的值',c:'constraint c { addr % 4 == 0; }\n\n// addr 是 4 位\nbins a[] = {[0:15]};',f:v=>v%4==0,e:'约束只产生 4 的倍数：0、4、8、12。其他 12 个 bin 要么放开约束，要么确认不需要后排除。'},
+{L:'9a',id:'cl11',k:'估算随机次数',type:'opt',q:'8 位的 len 均匀随机。平均要随机多少次，才会第一次碰到 255？',o:['8 次','255 次以内一定碰到','约 256 次','约 65536 次'],a:2,e:'每次碰到的概率是 1/256，平均要 256 次，运气不好时会更久。用 dist 加权能明显缩短。'},
+{L:'9a',id:'cl12',k:'找出挡住覆盖的代码',type:'line',q:'规格允许 len 最大到 255，但 bin max 一直没命中。点出要改的那一行',c:'class Tr;\n  rand bit [7:0] len;\n  constraint c_len { len inside {[1:64]}; }\nendclass\n\ncovergroup cg with function sample(bit [7:0] len);\n  coverpoint len { bins max = {255}; }\nendgroup',a:2,e:'约束只允许 1 到 64，比规格还紧，应该放宽到 255。覆盖点本身没有错。'},
+{L:'9b',id:'cl13',k:'覆盖率停滞',type:'opt',q:'又跑了几十个种子，覆盖率一直停在 92%。下一步先做什么？',o:['继续加种子','找出没命中的 bin，逐个分析原因','把目标改成 92%','重写整个验证平台'],a:1,e:'停滞说明纯随机已经碰不到剩下的场景。先看缺哪些 bin，再判断是约束太紧、概率太低，还是根本不可能。'},
+{L:'9b',id:'cl14',k:'没报错不等于没问题',type:'opt',q:'scoreboard 从没报错，功能覆盖率只有 60%。怎么理解？',o:['设计没有问题，可以结束','scoreboard 一定坏了','测过的场景没发现错误，还有不少场景没测','覆盖率不重要'],a:2,e:'检查器只能判断发生过的场景。剩下 40% 没出现过，里面有没有错误还不知道。'}
+];
+for(const q of QX)LESS[+q.L[0]].qs.push(q);
 /* ---------- 路线：类型 > 章节 > 关卡 ----------
    已开放的章节写 les（LESS 里的课号），每课自动拆成前后两关，章末加综合挑战。
    开发中的章节写 plan（计划中的关卡名）。关卡 id 用于保存进度，发布后不要改。 */
@@ -300,7 +368,7 @@ const TRACKS=[
  {n:'协议',ch:[{n:'握手基础',plan:['valid 与 ready','反压','死锁规则','打拍与 skid buffer']},{n:'APB',plan:['信号与状态','读写时序','等待与错误','写一个 APB 断言']},{n:'AHB',plan:['流水线时序','突发传输','等待与响应','仲裁']},{n:'AXI',plan:['五个通道','突发与对齐','乱序与 ID','outstanding','原子与响应']},{n:'低速接口',plan:['UART','SPI','I2C','CDC 与采样']}]}];
 const LV={};
 TRACKS.forEach((t,ti)=>t.ch.forEach((c,ci)=>{if(!c.les){c.lv=c.plan.map(n=>({n}));return}
- c.lv=c.les.flatMap(l=>{const [a,b,k]=SPLIT[l],A=k.split(' '),q=LESS[l].qs;return [{id:l+'a',n:a,cards:LESS[l].cards.slice(0,2),qs:q.filter(x=>A.includes(x.id))},{id:l+'b',n:b,cards:LESS[l].cards.slice(2),qs:q.filter(x=>!A.includes(x.id))}]});
+ c.lv=c.les.flatMap(l=>{const [a,b,k]=SPLIT[l],A=k.split(' '),q=LESS[l].qs;return [{id:l+'a',n:a,cards:LESS[l].cards.slice(0,2),qs:q.filter(x=>x.L?x.L==l+'a':A.includes(x.id))},{id:l+'b',n:b,cards:LESS[l].cards.slice(2),qs:q.filter(x=>x.L?x.L==l+'b':!A.includes(x.id))}]});
  c.lv.push({id:'x'+c.les[0],n:'综合挑战',fin:1,cards:[],qs:c.les.flatMap(l=>LESS[l].qs)});
  c.lv.forEach((v,i)=>{v.t=ti;v.c=ci;v.i=i;LV[v.id]=v})}));
 const QS=LESS.flatMap(l=>l.qs),Q=id=>QS.find(q=>q.id==id),GAP=[1,3,7,14];
@@ -396,14 +464,16 @@ function widget(w,c){
 function learn(){const c=L().cards[S.i];
  return `<div class="les">${bar((S.i+1)/L().cards.length*100,`${S.i+1}/${L().cards.length}`)}<main class="col main"><h2>${c.t}</h2><p>${c.p}</p>${c.c?`<pre>${hl(c.c)}</pre>`:''}${widget(c.w,c)}${c.q?`<p>${c.q}</p>`:''}</main>
  <div class="foot"><div class="col" style="display:flex;gap:10px">${S.i?'<button class="sec" id="prev" data-a="prev">上一张</button>':''}<button class="go" id="next" data-a="next">${S.i<L().cards.length-1?'继续':'开始练习'}</button></div></div></div>`}
-const right=q=>q.type=='grid'?N.every(v=>q.f(v)==U.set.includes(v)):U.pick===q.a;
+const toks=q=>[...q.a,...q.x],ord=q=>toks(q).map((t,i)=>[(i*7+q.id.charCodeAt(2)*5+t.length*3)%(q.a.length+q.x.length+2),i]).sort((a,b)=>a[0]-b[0]||b[1]-a[1]).map(x=>x[1]);
+const right=q=>q.type=='build'?U.set.map(i=>toks(q)[i]).join(' ')==q.a.join(' '):q.type=='grid'?N.every(v=>q.f(v)==U.set.includes(v)):U.pick===q.a;
 function quiz(){const q=Q(S.queue[0]),d=U.done,r=d&&right(q),dis=d?'disabled':'';
  const cl=i=>d?(i===q.a?(r?'good':'good'):i===U.pick?'bad':''):i===U.pick?'sel':'';
  let b='';
  if(q.type=='grid')b=`<pre>${hl(q.c)}</pre><div class="grid n" role="group" aria-label="可多选">${N.map(v=>{const s=U.set.includes(v),k=q.f(v);return `<button id="g${v}" data-a="cell" data-v="${v}" aria-pressed="${s}" ${dis} class="${d?(k?(s?'good':'lost'):s?'bad':''):s?'sel':''}">${v}</button>`}).join('')}</div>`;
  if(q.type=='opt')b=(q.c?`<pre>${hl(q.c)}</pre>`:'')+`<div class="opt">${q.o.map((o,i)=>`<button id="o${i}" data-a="pick" data-v="${i}" aria-pressed="${U.pick===i}" ${dis} class="${cl(i)}">${q.mono?`<pre>${esc(o)}</pre>`:o}</button>`).join('')}</div>`;
  if(q.type=='line')b=`<div class="lines n">${q.c.split('\n').map((l,i)=>`<button id="l${i}" data-a="pick" data-v="${i}" aria-pressed="${U.pick===i}" ${dis} class="${cl(i)}">${hl(l)}</button>`).join('')}</div>`;
- const can=q.type=='grid'?U.set.length:U.pick!=null,again=S.miss.includes(q.id)&&!(d&&U.first);
+ if(q.type=='build')b=`<div class="asm n ${d?(r?'good':'bad'):''}" aria-label="你的代码">${U.set.length?U.set.map(i=>`<button id="p${i}" data-a="cell" data-v="${i}" ${dis} aria-label="移除 ${esc(toks(q)[i])}">${esc(toks(q)[i])}</button>`).join(''):'<span>按顺序点下面的代码块，点错了再点一下拿掉</span>'}</div>${d&&!r?`<p class="note">正确写法</p><pre>${hl(q.a.join(' '))}</pre>`:''}<div class="pool n">${ord(q).map(i=>`<button id="k${i}" data-a="cell" data-v="${i}" ${dis||(U.set.includes(i)?'disabled':'')}>${esc(toks(q)[i])}</button>`).join('')}</div>`;
+ const can=q.type=='grid'||q.type=='build'?U.set.length:U.pick!=null,again=S.miss.includes(q.id)&&!(d&&U.first);
  return `<div class="les">${bar(S.solved.length/S.ids.length*100,`${S.solved.length}/${S.ids.length}`)}<main class="col main">${again?'<p class="note">刚才答错的题，再来一次</p>':''}<h2>${q.q}</h2>${b}</main>
  <div class="foot ${d?(r?'y':'x'):''}" aria-live="polite"><div class="col">${d?`<strong>${r?'答对了':'不对，看看原因'}</strong><p>${esc(q.e)}</p><button class="go" id="go" data-a="cont">继续</button>`:`<button class="go" id="go" data-a="check" ${can?'':'disabled'}>检查</button>`}</div></div></div>`}
 const after=()=>TRACKS[L().t].ch[L().c].lv[L().i+1];
