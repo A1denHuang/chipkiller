@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ChipKiller</title>
+<meta name="description" content="数字 IC 验证闯关学习：先学后练，错题间隔复习。">
+<meta name="theme-color" content="#2446e0">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ChipKiller">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+/* 版图配色：金属蓝为主，接触孔黄为辅，多晶硅红作强调 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1033);--ink:light-dark(#10153a,#eef0ff);--soft:light-dark(#eceffd,#1a2054);--line:light-dark(#c3caf0,#3a438c);--mut:light-dark(#515a86,#b0b8e6);--blue:#2446e0;--act:light-dark(#2446e0,#8fa3ff);--on:light-dark(#fff,#0c1033);--yel:#ffd22e;--red:light-dark(#cf2433,#ff8d92);--redbg:light-dark(#ffe6e6,#471a33);--ok:light-dark(#00705f,#5fe0c8);--okbg:light-dark(#dbf6ef,#0e3d47)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-weight:900;font-size:clamp(34px,8vw,48px);line-height:1.1}h2{font-weight:900;font-size:26px;line-height:1.3}
+pre,code,.n{font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.col{width:100%;max-width:600px;margin:auto;padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))}
+.go{display:block;width:100%;min-height:54px;border-radius:12px;background:var(--act);color:var(--on);font-weight:700;font-size:17px;padding:8px 20px}
+.go:disabled{background:var(--soft);color:var(--mut);cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+/* 首页 */
+.top{background:var(--blue);color:#fff;padding-block:36px 30px}
+.top p{margin-top:12px;max-width:30em}
+.map{background:var(--blue);display:block;overflow:hidden}
+.map svg{display:block;width:100%;max-width:480px;margin:auto}
+.map text{font:700 14px "Noto Sans SC","PingFang SC",sans-serif;fill:#fff}.map .num{font-size:22px}.map g{cursor:pointer}.map g:focus{outline:none}.map g:focus-visible rect+rect{stroke:#ffd22e;stroke-width:6}.map .s{font-weight:400;font-size:13px;fill:#dfe5ff}
+.dock{padding-block:24px 40px;display:grid;gap:14px}
+.rev{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:12px;padding:14px 16px}
+.rev button{flex:none;font-weight:700;color:var(--act);padding:0 10px}
+.txt{color:var(--mut);font-size:14px;text-decoration:underline;justify-self:center}
+.note{font-size:14px;color:var(--mut)}
+/* 课程 */
+.les{min-height:100%;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:12px;padding-block:10px}
+.bar button{width:44px;font-size:26px;line-height:1;margin-left:-12px}
+.bar div{flex:1;height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--yel);border-radius:6px;transition:width .3s}
+.bar span{font-size:14px;color:var(--mut)}
+.main{flex:1;display:flex;flex-direction:column;gap:16px;padding-block:10px 24px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.75}
+pre b{color:var(--act)}
+.main p code{background:var(--soft);border-radius:5px;padding:1px 5px;font-size:.92em;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grid>*{display:grid;place-items:center;min-height:50px;border-radius:8px;font-size:18px;font-weight:700;border:2px solid var(--line);color:var(--mut);transition:background .15s}
+.grid .in{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid .hit,.grid .sel{background:var(--yel);border-color:var(--yel);color:#10153a}
+.grid .good{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.grid .bad{background:var(--redbg);border-color:var(--red);color:var(--red);text-decoration:line-through}
+.grid .lost{border:2px dashed var(--ok);color:var(--ok)}
+.tog{display:grid;gap:8px}
+.tog button,.opt button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--line);border-radius:12px;padding:9px 14px}
+.tog i{flex:none;width:22px;height:22px;border-radius:5px;border:2px solid var(--line)}
+.tog [aria-pressed=true]{border-color:var(--act)}.tog [aria-pressed=true] i{background:var(--act);border-color:var(--act);box-shadow:inset 0 0 0 3px var(--bg)}
+.out{background:var(--soft);border-radius:12px;padding:12px 16px;font-size:15px}
+.out.no{background:var(--redbg);color:var(--red)}
+.sec{border:2px solid var(--act);color:var(--act);border-radius:12px;font-weight:700;padding:8px 18px;flex:none}
+.seq{display:grid;gap:12px}.seq div{display:flex;gap:6px;align-items:center;min-height:42px}
+.seq code{flex:none;width:58px;font-weight:700}
+.seq span{flex:1;max-width:44px;height:38px;display:grid;place-items:center;border-radius:7px;background:var(--blue);color:#fff;font-weight:700}
+.seq .rep{background:var(--redbg);color:var(--red)}.seq .cut{margin-left:8px}
+.opt{display:grid;gap:10px}.opt button{min-height:54px}
+.opt pre{padding:0;background:none;white-space:pre-wrap;font-size:14px;line-height:1.5}
+.opt .sel{border-color:var(--act);background:var(--soft)}.opt .good{border-color:var(--ok);background:var(--okbg)}.opt .bad{border-color:var(--red);background:var(--redbg)}
+.lines{background:var(--soft);border-radius:12px;padding:8px;overflow-x:auto}
+.lines button{display:block;width:100%;text-align:left;white-space:pre-wrap;border-radius:7px;padding:6px 10px;font-size:14px;border:2px solid transparent}
+.lines b{color:var(--act)}
+.lines .sel{background:var(--yel);color:#10153a}.lines .sel b{color:inherit}.lines .good{border-color:var(--ok);background:var(--okbg)}.lines .bad{border-color:var(--red);background:var(--redbg)}
+.foot{position:sticky;bottom:0;background:var(--bg);padding-block:12px max(16px,env(safe-area-inset-bottom))}
+.foot.y{background:var(--okbg)}.foot.x{background:var(--redbg)}
+.foot strong{display:block;font-size:19px;font-weight:900}.y strong{color:var(--ok)}.x strong{color:var(--red)}
+.foot p{margin-block:4px 12px;font-size:15px}
+/* 新部件 */
+.bk{display:grid;gap:10px;font-size:14px}.bk textarea{width:100%;font:16px/1.4 monospace;color:inherit;background:var(--soft);border:2px solid var(--line);border-radius:10px;padding:10px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 1 auto;border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}.seg [aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}
+.dist{display:grid;gap:8px}.dist div{display:grid;grid-template-columns:64px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px}.dist i{display:block;height:30px;border-radius:0 6px 6px 0;background:var(--blue);transition:width .3s}
+.pair{display:grid;gap:8px}.pair p{font-size:14px;font-weight:700}.pair .grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.pair .grid>*{min-height:42px;font-size:15px}
+.arr{display:flex;flex-wrap:wrap;gap:8px;min-height:66px}.arr span{width:50px;height:50px;display:grid;place-items:center;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;font-size:18px}
+.kb{position:relative;height:96px;border-bottom:3px solid var(--line)}.kb i{position:absolute;bottom:0;height:44px;background:var(--blue)}.kb .over{background:var(--red)}.kb b{position:absolute;left:62.5%;top:0;bottom:-3px;border-left:3px dashed var(--ink);padding-left:8px;font-size:13px;line-height:1.3}
+/* 结算 */
+.fin{background:var(--blue);color:#fff;padding-block:48px 40px}
+.fin .big{font-size:88px;line-height:1;font-weight:700;color:var(--yel);margin-block:18px 6px}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list span{flex:none;color:var(--red);font-weight:700}.list .k{color:var(--ok)}
+</style>
+<div id="app" style="height:100%"></div>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const hl=s=>esc(s).replace(/\b(class|endclass|randc|rand|bit|constraint|inside|with|if|else|void|dist|foreach|unique|solve|before|int)\b/g,'<b>$1</b>');
+const N=[...Array(16).keys()];
+
+/* ---------- 课程内容：改题只改这里 ---------- */
+const LESS=[
+{n:'rand 与约束',d:'随机变量、约束交集、randc、内联约束和失败处理',cards:[
+ {t:'rand：把取值交给求解器',p:'变量前加 <code>rand</code>，调用 <code>randomize()</code> 时它就会得到一个随机值。4 位的 addr 有 16 种可能，没有约束时每个值概率相同。',c:'class Packet;\n  rand bit [3:0] addr;\nendclass',w:'draw'},
+ {t:'constraint：缩小可选范围',p:'约束块里的条件要<strong>同时成立</strong>，写在前面还是后面都一样。点选下面的条件，看合法值怎么变，再试试加上 <code>addr &lt; 3</code>。',w:'cons',on:[0],cs:[['addr > 3',v=>v>3],['addr % 4 == 0',v=>v%4==0],['addr inside {[8:12]}',v=>v>=8&&v<=12],['addr < 3',v=>v<3]],q:'写范围要拆成两个条件：<code>addr &gt; 5; addr &lt; 10;</code>。不能写成数学里的 <code>5 &lt; addr &lt; 10</code>，它会先算出 <code>5 &lt; addr</code> 的结果 0 或 1，再拿去和 10 比较。'},
+ {t:'randc：一轮之内不重复',p:'<code>rand</code> 每次独立抽取，可能连续抽到同一个值。<code>randc</code> 像发牌，所有合法值发完一轮，才会重新洗牌。',w:'seq'},
+ {t:'with：只对这一次加条件',p:'<code>randomize() with {…}</code> 能临时追加约束。它和类里原有的约束<strong>取交集</strong>，不会替换掉原约束，也不影响下一次调用。',w:'with'}
+],
+qs:[
+ {id:'and',k:'多个约束取交集',type:'grid',q:'点出 addr 所有可能的取值',c:'rand bit [3:0] addr;\nconstraint c {\n  addr > 5;\n  addr < 10;\n  addr % 2 == 0;\n}',f:v=>v>5&&v<10&&v%2==0,e:'三个条件要同时成立：大于 5 且小于 10 的是 6、7、8、9，其中偶数只有 6 和 8。'},
+ {id:'randc',k:'randc 的循环规则',type:'opt',q:'前三次随机得到 2、0、3，第四次会得到什么？',c:'randc bit [1:0] x;   // 没有其他约束',o:['0 到 3 都有可能','一定是 2','一定是 1','除了 3 都有可能'],a:2,e:'2 位变量一轮有 0、1、2、3 四个值。前三次用掉了 2、0、3，本轮只剩 1。'},
+ {id:'with',k:'内联约束语法',type:'opt',mono:1,q:'只想让这一次的 addr 等于 4，空格处填什么？',c:'ok = p.randomize() ____ { addr == 4; };',o:['inside','with','constraint','solve'],a:1,e:'with 后面跟花括号，表示只对本次调用追加约束。inside 用来判断集合范围，constraint 用来在类里定义约束块。'},
+ {id:'inline',k:'内联约束与类约束',type:'grid',q:'这次调用后，addr 可能是哪些值？',c:'// 类中\nconstraint c { addr inside {[4:11]}; }\n\n// 调用处\nok = p.randomize() with { addr > 8; };',f:v=>v>=4&&v<=11&&v>8,e:'with 是追加，不是替换。4 到 11 与大于 8 取交集，得到 9、10、11。12 到 15 被类里的约束挡住了。'},
+ {id:'fail',k:'随机失败的结果',type:'opt',q:'addr 原来是 7。执行这次随机后会怎样？',c:'rand bit [3:0] addr;\nconstraint c { addr > 3; }\n\nok = p.randomize() with { addr < 2; };',o:['ok 为 0，addr 仍是 7','ok 为 0，addr 变成 0','ok 为 1，addr 取 0 或 1','编译报错'],a:0,e:'大于 3 和小于 2 没有交集，求解失败：randomize() 返回 0，随机变量保持原值。语法没有问题，所以编译能通过。'},
+ {id:'bug',k:'漏写 rand',type:'line',q:'randomize() 每次都返回 0。点出有问题的那一行',c:'class Packet;\n  rand bit [3:0] addr;\n  bit [7:0] len;\n  constraint c_len { len inside {[1:64]}; }\nendclass',a:2,e:'len 没写 rand，求解器不能改它，只能拿当前值 0 去检查约束。0 不在 1 到 64 之间，所以一直失败。改成 rand bit [7:0] len 即可。'},
+ {id:'chain',k:'范围的正确写法',type:'opt',q:'这个约束实际允许多少个 addr 值？',c:'rand bit [3:0] addr;\nconstraint c { 5 < addr < 10; }',o:['4 个','5 个','0 个','16 个'],a:3,e:'先算 5 < addr，结果是 0 或 1，再与 10 比较，永远为真。约束等于没写，16 个值都合法。应写成 addr > 5; addr < 10;。'},
+ {id:'check',k:'检查返回值',type:'opt',mono:1,q:'哪种写法能在随机失败时立刻停下来报错？',o:["void'(p.randomize());",'if (p.randomize())\n  $fatal(1, "rand failed");','if (!p.randomize())\n  $fatal(1, "rand failed");'],a:2,e:"成功返回 1，失败返回 0，所以要用 ! 取反判断。void' 会丢弃返回值，失败后仿真继续用旧数据跑，问题很难查。"}
+]},
+{n:'inside 与 dist',d:'集合与范围、取反、权重 := 和 :/ 的区别',cards:[
+ {t:'inside：从集合里选',p:'花括号里可以混放单个值和范围。前面加 <code>!</code> 表示排除，<code>$</code> 表示这个变量能取到的最大值。',w:'cons',on:[0],cs:[['addr inside {1, 3, [8:13]}',v=>v==1||v==3||v>=8&&v<=13],['!(addr inside {[9:10]})',v=>v<9||v>10],['addr inside {[12:$]}',v=>v>=12]]},
+ {t:'dist：让某些值更常出现',p:'权重不是百分比，而是<strong>比例</strong>。每个值的概率等于自己的权重除以权重总和，所以 1 比 3 就是 25% 和 75%。',w:'dist',sp:[{l:'',c:'rand bit kind;\nconstraint c { kind dist {0 := 1, 1 := 3}; }',w:[['0',1],['1',3]],t:'条形是理论概率。多抽几次，实际次数会在它附近波动。'}]},
+ {t:':= 和 :/ 的区别',p:'只有写在<strong>范围</strong>上时两者才不同。<code>:=</code> 给范围里每个值都发一份权重，<code>:/</code> 让整个范围平分一份权重。',w:'dist',sp:[{l:'用 :=',c:'x dist {0 := 40, [1:3] := 60};',w:[['0',40],['1',60],['2',60],['3',60]],t:'1、2、3 各拿 60，总权重 40 + 180 = 220。'},{l:'用 :/',c:'x dist {0 := 40, [1:3] :/ 60};',w:[['0',40],['1',20],['2',20],['3',20]],t:'1、2、3 平分 60，各拿 20，总权重是 100。'}]},
+ {t:'dist 也会限制取值',p:'没列在 <code>dist</code> 里的值<strong>不会出现</strong>。它也可以和其他约束一起用，合法值照样取交集。',w:'cons',on:[0],cs:[['addr dist {2 := 1, 4 := 1, [8:9] := 2}',v=>[2,4,8,9].includes(v)],['addr > 3',v=>v>3]],q:'<code>dist</code> 不能用在 <code>randc</code> 变量上：randc 要求每个值一轮出现一次，和加权冲突。'}
+],
+qs:[
+ {id:'in1',k:'inside 的集合写法',type:'grid',q:'点出 addr 所有可能的取值',c:'rand bit [3:0] addr;\nconstraint c { addr inside {2, [5:7], 12}; }',f:v=>[2,5,6,7,12].includes(v),e:'2 和 12 是单个值，[5:7] 包含两端，也就是 5、6、7。'},
+ {id:'in2',k:'inside 取反',type:'grid',q:'点出 addr 所有可能的取值',c:'rand bit [3:0] addr;\nconstraint c { !(addr inside {[3:14]}); }',f:v=>v<3||v>14,e:'排除 3 到 14 之后，剩下 0、1、2 和 15。别漏掉最大值 15。'},
+ {id:'ds1',k:'权重换算概率',type:'opt',q:'kind 等于 1 的概率是多少？',c:'rand bit kind;\nconstraint c { kind dist {0 := 1, 1 := 4}; }',o:['25%','40%','75%','80%'],a:3,e:'总权重是 1 + 4 = 5，kind 等于 1 占 4/5，也就是 80%。'},
+ {id:'ds2',k:':= 用在范围上',type:'opt',q:'x 等于 1 的概率是多少？',c:'x dist {0 := 40, [1:2] := 30};',o:['15%','30%','37.5%','60%'],a:1,e:':= 让 1 和 2 各拿 30，总权重 40 + 30 + 30 = 100，所以 x 等于 1 的概率是 30%。'},
+ {id:'ds3',k:':/ 用在范围上',type:'opt',q:'换成 :/ 之后，x 等于 1 的概率是多少？',c:'x dist {0 := 40, [1:2] :/ 60};',o:['20%','60%','30%','40%'],a:2,e:':/ 让 1 和 2 平分 60，各拿 30。总权重 40 + 60 = 100，所以是 30%。'},
+ {id:'ds4',k:'选择 := 还是 :/',type:'opt',mono:1,q:'想让 0 占 10%，1 到 255 合起来占 90%，空格处填什么？',c:'x dist {0 := 10, [1:255] ____ 90};',o:[':=',':/','inside','->'],a:1,e:'要让整个范围共用 90，用 :/。如果写成 :=，255 个值各拿 90，0 的概率会变得不到 0.1%。'},
+ {id:'ds5',k:'dist 与其他约束',type:'grid',q:'点出 addr 所有可能的取值',c:'rand bit [3:0] addr;\nconstraint c {\n  addr dist {1 := 5, 6 := 5, [10:12] :/ 3};\n  addr > 5;\n}',f:v=>[6,10,11,12].includes(v),e:'dist 只允许 1、6、10、11、12，再加上大于 5，1 被排除。没列出来的 7、8、9 不会出现。'},
+ {id:'ds6',k:'dist 不能配 randc',type:'line',q:'这段代码编译报错。不改 dist，应该改哪一行？',c:'class Req;\n  randc bit [1:0] prio;\n  rand bit [7:0] len;\n  constraint c_prio { prio dist {0 := 1, 3 := 2}; }\n  constraint c_len { len inside {[1:16]}; }\nendclass',a:1,e:'dist 不能作用在 randc 变量上。把 prio 改成 rand 就可以按权重随机。'}
+]},
+{n:'条件约束与蕴含',d:'蕴含 ->、if/else、双向求解和 solve before',cards:[
+ {t:'->：前面成立，后面才生效',p:'<code>A -> B</code> 的意思是：A 成立时，B 必须成立；A 不成立时，B <strong>不受限制</strong>。勾选后看两行分别怎么变。',w:'pair',on:[],cs:[['mode == 1 -> len < 3',(m,l)=>m!=1||l<3]]},
+ {t:'if / else：两边都要管',p:'只写 <code>if</code> 和 <code>-></code> 的效果一样。需要给另一种情况也加限制时，用 <code>else</code>。',w:'pair',on:[0],cs:[['if (mode == 1) len < 3; else len > 5;',(m,l)=>m?l<3:l>5]],q:'<code>if</code> 后面有多条约束时要加花括号，否则只有第一条归它管。'},
+ {t:'约束不是从上往下执行',p:'求解器会<strong>同时</strong>考虑所有变量。勾上 <code>len == 6</code>，mode 就只能是 0：后面的结果会反过来限制前面的条件。',w:'pair',on:[0],cs:[['mode == 1 -> len < 3',(m,l)=>m!=1||l<3],['len == 6',(m,l)=>l==6]]},
+ {t:'solve before：只改概率',p:'求解器默认让每种<strong>合法组合</strong>概率相同。mode 为 0 时有 8 种组合，为 1 时只有 1 种，所以 1 很少出现。<code>solve mode before len</code> 会先单独决定 mode。',w:'dist',sp:[{l:'默认',c:'rand bit mode;\nrand bit [2:0] len;\nconstraint c { mode == 1 -> len == 0; }',w:[['mode=0',8],['mode=1',1]],t:'一共 9 种组合，mode = 1 只占 1 种。'},{l:'加 solve before',c:'constraint c {\n  mode == 1 -> len == 0;\n  solve mode before len;\n}',w:[['mode=0',1],['mode=1',1]],t:'mode 先选，0 和 1 各一半。合法组合还是那 9 种。'}]}
+],
+qs:[
+ {id:'im1',k:'蕴含条件不成立',type:'opt',q:'mode 是 0 时，len 可以取哪些值？',c:'rand bit mode;\nrand bit [2:0] len;\nconstraint c { mode == 1 -> len < 3; }',o:['只能是 0、1、2','只能是 3 到 7','0 到 7 都可以','没有合法值'],a:2,e:'条件 mode == 1 不成立，后面的约束不生效，所以 len 不受限制。'},
+ {id:'im2',k:'蕴含条件成立',type:'grid',q:'点出 addr 所有可能的取值',c:'rand bit kind;\nrand bit [3:0] addr;\nconstraint c {\n  kind == 1 -> addr >= 12;\n  kind == 1;\n}',f:v=>v>=12,e:'kind 已经固定为 1，蕴含条件一定成立，所以 addr 必须是 12 到 15。'},
+ {id:'im3',k:'约束的双向性',type:'opt',q:'这次随机后，mode 会是什么？',c:'constraint c { mode == 1 -> len < 3; }\n\nok = p.randomize() with { len == 6; };',o:['只能是 0','只能是 1','0 或 1 都可能','随机失败'],a:0,e:'如果 mode 是 1，len 就必须小于 3，和 len == 6 矛盾。所以求解器只能选 mode = 0，随机成功。'},
+ {id:'im4',k:'蕴含的等价写法',type:'opt',mono:1,q:'a -> b 和哪个表达式等价？',o:['a && b','!a || b','a || b','a == b'],a:1,e:'a 不成立时整个式子就为真，a 成立时要求 b 也为真，这正是 !a || b。'},
+ {id:'im5',k:'if 的作用范围',type:'opt',q:'burst 是 0 时，size 受约束吗？',c:'constraint c {\n  if (burst)\n    len > 4;\n    size == 2;\n}',o:['不受，两条都归 if 管','不受，burst 为 0 时整块约束失效','编译报错','受，size 必须等于 2'],a:3,e:'没有花括号时，if 只管 len > 4 这一条。size == 2 虽然缩进了，但始终生效。想一起管就写成 if (burst) { … }。'},
+ {id:'im6',k:'默认的组合概率',type:'opt',q:'s 等于 1 的概率是多少？',c:'rand bit s;\nrand bit [1:0] d;\nconstraint c { s == 1 -> d == 0; }',o:['1/2','1/4','1/5','1/8'],a:2,e:'s 为 0 时 d 有 4 种取值，s 为 1 时 d 只能是 0。共 5 种合法组合，概率相同，所以是 1/5。'},
+ {id:'im7',k:'solve before 的概率',type:'opt',q:'加上 solve 之后，s 等于 1 的概率是多少？',c:'constraint c {\n  s == 1 -> d == 0;\n  solve s before d;\n}',o:['1/2','1/5','4/5','1'],a:0,e:'先单独选 s，它有 0 和 1 两个合法值，各占一半，然后再选 d。'},
+ {id:'im8',k:'solve before 的作用',type:'opt',q:'关于 solve a before b，哪个说法正确？',o:['会增加新的合法组合','会去掉一部分合法组合','a 会按代码顺序先赋值，b 不再受 a 影响','只改变概率分布，合法组合不变'],a:3,e:'solve before 只影响选值的顺序和概率。哪些组合合法，仍由约束本身决定。'}
+]},
+{n:'数组约束',d:'size、foreach、unique 和 sum 的位宽陷阱',cards:[
+ {t:'先约束 size()',p:'动态数组的长度也能随机。<strong>如果不约束 size，数组长度不会变</strong>：刚创建的空数组，随机后还是空的。',c:'rand bit [3:0] d[];\nconstraint c { d.size() inside {[2:6]}; }',w:'arr',on:[],n:[2,6],cs:[]},
+ {t:'foreach：约束每个元素',p:'<code>foreach</code> 会对每个下标展开一条约束。比较相邻元素时要写 <code>if (i > 0)</code>，否则 i 为 0 时会访问不存在的 <code>d[-1]</code>。',w:'arr',on:[],n:[4,4],cs:[['foreach (d[i]) d[i] < 8;',a=>a.every(v=>v<8)],['foreach (d[i]) if (i > 0) d[i] > d[i-1];',a=>a.every((v,i)=>!i||v>a[i-1])]]},
+ {t:'unique：元素互不相同',p:'<code>unique {d}</code> 要求数组里没有重复值，不用自己写两层循环。可选的值要够多，否则随机会失败。',w:'arr',on:[1],n:[6,6],cs:[['foreach (d[i]) d[i] < 8;',a=>a.every(v=>v<8)],['unique {d};',a=>new Set(a).size==a.length]]},
+ {t:'sum()：小心位宽',p:'<code>d.sum()</code> 的结果位宽和<strong>元素一样</strong>。元素是 4 位时，总和 26 只剩低 4 位，也就是 10。所以 26 也会被当成 10。',c:'rand bit [3:0] d[4];',w:'arr',sum:1,on:[0],n:[4,4],cs:[['d.sum() == 10;',a=>a.reduce((x,y)=>x+y,0)%16==10],["d.sum() with (int'(item)) == 10;",a=>a.reduce((x,y)=>x+y,0)==10]],q:"加上 <code>with (int'(item))</code>，先把每个元素扩成 32 位再相加，结果就对了。"}
+],
+qs:[
+ {id:'ar1',k:'未约束的数组长度',type:'opt',q:'刚 new 出来的对象，随机后 d.size() 是多少？',c:"class Pkt;\n  rand bit [7:0] d[];\n  constraint c { foreach (d[i]) d[i] > 0; }\nendclass",o:['0','1','0 到 255 随机','随机失败'],a:0,e:'没有约束 size，数组长度保持不变。空数组还是空的，foreach 一次也不展开，随机仍然成功。'},
+ {id:'ar2',k:'foreach 逐个约束',type:'opt',mono:1,q:'哪个数组满足这些约束？',c:'d.size() == 3;\nforeach (d[i]) d[i] inside {[1:5]};',o:["'{0, 3, 5}","'{2, 4}","'{1, 5, 5}","'{5, 6, 1}"],a:2,e:"长度要是 3，每个元素要在 1 到 5 之间。约束里没有禁止重复，所以 '{1, 5, 5} 合法。"},
+ {id:'ar3',k:'foreach 下标越界',type:'line',q:'想生成递增数组，但有一处会越界。点出那一行',c:'constraint c {\n  d.size() == 4;\n  foreach (d[i])\n    d[i] > d[i-1];\n}',a:3,e:'i 为 0 时，d[i-1] 就是 d[-1]，下标越界。前面加上 if (i > 0) 就可以了。'},
+ {id:'ar4',k:'递增数组的取值',type:'grid',q:'d[2] 可能是哪些值？',c:'rand bit [3:0] d[3];\nconstraint c {\n  d[0] == 10;\n  foreach (d[i]) if (i > 0) d[i] > d[i-1];\n}',f:v=>v>=12,e:'d[0] 是 10，d[1] 至少是 11，d[2] 至少是 12，最大是 15。'},
+ {id:'ar5',k:'unique 的写法',type:'opt',mono:1,q:'要求 d 里没有重复元素，约束块里怎么写？',o:['d.unique();','foreach (d[i]) unique d[i];','d != d;','unique {d};'],a:3,e:'约束里用 unique {d};。d.unique() 是数组方法，作用是返回去重后的结果，不是约束。'},
+ {id:'ar6',k:'unique 无解',type:'opt',q:'调用 randomize() 会怎样？',c:'rand bit [1:0] d[5];\nconstraint c { unique {d}; }',o:['成功，其中有一个重复值','返回 0，随机失败','成功，数组缩短成 4 个','编译报错'],a:1,e:'2 位元素只有 0 到 3 四个值，放不进 5 个互不相同的元素，所以无解，返回 0。'},
+ {id:'ar7',k:'sum 溢出',type:'opt',mono:1,q:'哪个数组也能满足这个约束？',c:'rand bit [3:0] d[4];\nconstraint c { d.sum() == 10; }',o:["'{1, 2, 3, 5}","'{10, 6, 6, 4}","'{8, 8, 8, 8}","'{15, 15, 15, 15}"],a:1,e:'10 + 6 + 6 + 4 = 26，超出 4 位，只留下 26 - 16 = 10，所以约束被满足。其他几个截断后分别是 11、0、12。'},
+ {id:'ar8',k:'sum 的正确写法',type:'opt',mono:1,q:'想让真实总和等于 100，空格处填什么？',c:'rand bit [7:0] d[4];\nconstraint c { d.sum() with (____) == 100; }',o:['item','d.size()',"int'(item)",'item > 0'],a:2,e:"int'(item) 先把每个元素扩成 32 位，求和就不会在 8 位溢出。只写 item 和不加 with 效果一样。"}
+]},
+{n:'AXI 综合约束',d:'把前四课用到 AXI4 突发：长度、类型、对齐和 4KB 边界',cards:[
+ {t:'len 和 size 都要换算',p:'AXI4 里，传输拍数是 <code>len + 1</code>，每拍字节数是 2 的 size 次方。选不同的值，看一次突发传多少数据。',w:'beat',q:'写成代码就是 <code>(len + 1) << size</code>。最常见的错误是忘记加 1。'},
+ {t:'突发类型限制 len',p:'WRAP 突发只能是 2、4、8、16 拍，所以 len 只能是 1、3、7、15。FIXED 最多 16 拍，INCR 最多 256 拍。格子里是 len 的值。',v:'0 到 15 中，len',w:'cons',on:[0],cs:[['burst == WRAP -> len inside {1, 3, 7, 15}',v=>[1,3,7,15].includes(v)]],q:'取消勾选，相当于 burst 不是 WRAP。'},
+ {t:'地址对齐',p:'每拍 4 字节时，对齐地址是 4 的倍数。WRAP 突发<strong>必须</strong>对齐；INCR 允许不对齐，但入门时常先约束成对齐。格子里是地址的低 4 位。',c:'addr % (1 << size) == 0;',v:'低 4 位',one:1,w:'cons',on:[2],cs:[['size == 0，每拍 1 字节',v=>1],['size == 1，每拍 2 字节',v=>v%2==0],['size == 2，每拍 4 字节',v=>v%4==0],['size == 3，每拍 8 字节',v=>v%8==0]]},
+ {t:'不能跨越 4KB 边界',p:'一次突发不能跨过 4096 字节的边界。下面固定传 64 字节，换起始地址看看。',w:'kb',at:[0xF80,0xFC0,0xFE0],q:'地址对齐的 INCR 突发可以这样约束：<code>(addr % 4096) + ((len + 1) << size) <= 4096;</code>'}
+],
+qs:[
+ {id:'ax1',k:'突发总字节数',type:'opt',q:'len = 7，size = 2，一次突发传多少字节？',o:['14','28','32','64'],a:2,e:'拍数是 7 + 1 = 8，每拍 2 的 2 次方，也就是 4 字节，8 × 4 = 32。选 28 是忘了加 1。'},
+ {id:'ax2',k:'WRAP 的 len',type:'grid',q:'burst 是 WRAP 时，点出所有合法的 len',c:'rand bit [7:0] len;   // 只看 0 到 15',f:v=>[1,3,7,15].includes(v),e:'WRAP 允许 2、4、8、16 拍，len 是拍数减 1，所以是 1、3、7、15。'},
+ {id:'ax3',k:'WRAP 约束找错',type:'line',q:'约束和 AXI 协议不符。点出有问题的那一行',c:'constraint c {\n  size == 2;\n  burst == WRAP -> len inside {2, 4, 8, 16};\n  addr % (1 << size) == 0;\n}',a:2,e:'这里把拍数当成了 len。应该写成 len inside {1, 3, 7, 15}。'},
+ {id:'ax4',k:'地址对齐',type:'grid',q:'地址低 4 位可能是哪些值？',c:'constraint c {\n  size == 2;\n  addr % (1 << size) == 0;\n}',f:v=>v%4==0,e:'1 << 2 等于 4，地址必须是 4 的倍数，所以低 4 位是 0、4、8、12。'},
+ {id:'ax5',k:'4KB 内的最大 len',type:'opt',q:'INCR 突发从 0xFC0 开始，每拍 4 字节。不跨 4KB 边界，len 最大是多少？',o:['63','16','64','15'],a:3,e:'离 0x1000 还有 64 字节，够传 64 ÷ 4 = 16 拍。len 是拍数减 1，所以最大是 15。'},
+ {id:'ax6',k:'4KB 边界约束',type:'opt',mono:1,q:'地址已对齐，哪个约束能防止 INCR 突发跨 4KB？',o:['addr + len * size <= 4096;','(addr % 4096) + ((len + 1) << size) <= 4096;','(addr % 4096) + len + 1 <= 4096;'],a:1,e:'先用 addr % 4096 取页内偏移，再加上总字节数 (len + 1) << size。第一个没取页内偏移，也算错了字节数；第三个把拍数当成了字节数。'},
+ {id:'ax7',k:'用 dist 覆盖边界值',type:'opt',q:'想多测边界长度，这样写时 len 等于 255 的概率是多少？',c:'len dist {0 := 1, [1:254] :/ 8, 255 := 1};',o:['1/256','1/10','1/3','8/10'],a:1,e:'[1:254] 用 :/，整个范围共用 8。总权重 1 + 8 + 1 = 10，255 占 1/10。不加权重时只有 1/256。'},
+ {id:'ax8',k:'综合约束冲突',type:'opt',q:'执行这次随机会怎样？',c:'constraint c_4k {\n  (addr % 4096) + ((len + 1) << size) <= 4096;\n}\n\nok = t.randomize() with {\n  len == 255;  size == 3;\n  addr % 4096 == 3072;\n};',o:['ok 为 1，突发跨过边界','ok 为 1，len 自动变小','ok 为 0，随机失败','编译报错'],a:2,e:'总共 256 × 8 = 2048 字节，3072 + 2048 = 5120，超过 4096。约束之间矛盾，randomize() 返回 0，变量保持原值。'}
+]}
+];
+const QS=LESS.flatMap(l=>l.qs),Q=id=>QS.find(q=>q.id==id),GAP=[1,3,7,14];
+
+/* ---------- 状态 ---------- */
+const KEY='dv-quest-v1';
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nice=s=>+s.slice(5,7)+'月'+ +s.slice(8)+'日';
+const fresh=()=>({view:'home',i:0,ids:[],queue:[],solved:[],miss:[],mode:'lesson',best:{},cur:0,rev:{}});
+let S=fresh();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.rev)S=Object.assign(S,o)}catch(e){}
+if(typeof S.best=='number')S.best={0:S.best};S.best=S.best||{};if(!LESS[S.cur])S.cur=0;
+const L=()=>LESS[S.cur];
+if(S.view=='quiz'&&!Q(S.queue[0]))S.view='home';
+if(S.view=='learn'&&!L().cards[S.i])S.view='home';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* 单步界面状态，不保存 */
+let U={};
+const resetU=()=>{U={pick:null,set:[],done:false,hit:null,cons:[...(S.view=='learn'&&L().cards[S.i].on||[])],sp:0,cnt:null,arr:null,len:3,size:2,a:[],b:[],bag:[],w:false,ask:false}};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const gen=c=>{for(let k=0;k<200000;k++){const n=c.n[0]+Math.floor(Math.random()*(c.n[1]-c.n[0]+1)),a=Array.from({length:n},()=>Math.floor(Math.random()*16));if(U.cons.every(i=>c.cs[i][1](a)))return a}return []};
+resetU();
+const due=()=>Object.keys(S.rev).filter(k=>Q(k)&&S.rev[k].due<=day());
+
+/* ---------- 画面 ---------- */
+const P=[[62,60],[180,60],[298,60],[298,150],[180,150]];
+function home(){
+ const all=Object.keys(S.rev).filter(Q),d=due(),next=all.map(k=>S.rev[k].due).sort()[0],b=S.best[S.cur],fin=Object.keys(S.best).length;
+ const nodes=P.map(([x,y],i)=>{const on=i==S.cur,ok=S.best[i]!=null;return `<g id="n${i}" data-a="sel" data-v="${i}" role="button" tabindex="0" aria-pressed="${on}" aria-label="第 ${i+1} 课 ${LESS[i].n}${ok?'，已完成':''}"><rect x="${x-34}" y="${y-34}" width="68" height="68" fill="transparent"/><rect x="${x-24}" y="${y-24}" width="48" height="48" rx="8" fill="${ok?'#ffd22e':on?'#fff':'#1a34b4'}" stroke="${on?'#fff':ok?'#ffd22e':'#8fa3ff'}" stroke-width="${on?5:3}"/>`+
+  (ok?`<path d="M${x-13} ${y}l9 10 17-20" fill="none" stroke="#10153a" stroke-width="6"/>`:`<text class="num" x="${x}" y="${y+8}" text-anchor="middle" style="fill:${on?'#2446e0':'#fff'}">${i+1}</text>`)+
+  `<text class="${on?'':'s'}" x="${x}" y="${i<3?y-34:y+44}" text-anchor="middle">${LESS[i].n}</text></g>`}).join('');
+ return `<header class="top"><div class="col"><h1>ChipKiller</h1><p>第一单元：随机约束。已完成 ${fin}/5 课。</p></div></header>
+ <div class="map"><svg viewBox="0 0 360 214" role="group" aria-label="单元地图">
+ <path d="M62 60H298V150H180" fill="none" stroke="#e5404a" stroke-width="10"/><path d="M62 60H298V150H180" fill="none" stroke="#ff9a9f" stroke-width="2" stroke-dasharray="3 9"/>${nodes}</svg></div>
+ <main class="col dock"><h2>第 ${S.cur+1} 课：${L().n}</h2><p class="note">${L().d}</p><button class="go" id="start" data-a="start">${b!=null?'再学一遍':'开始学习'}</button>
+ <button class="sec" id="drill" data-a="drill">${b!=null?`直接做题（上次首次答对 ${b}/${L().qs.length}）`:'跳过讲解，直接做题'}</button>
+ ${all.length?`<div class="rev"><p>${d.length?`今天有 ${d.length} 道错题要复习`:`${all.length} 道错题在复习计划里，下次是 ${nice(next)}`}</p><button id="rev" data-a="rev">${d.length?'去复习':'提前练'}</button></div>`:''}
+ <p class="note">五课都可以直接进入，建议按顺序学。进度只保存在这台设备上。</p>${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':`<p class="out">装到 iPhone：用 Safari 打开本页，点分享按钮，选“添加到主屏幕”。安装后进度从零开始，已有进度可用备份码带过去。</p>`}
+ ${U.bk?`<div class="bk"><button class="sec" id="cp" data-a="cp">复制备份码</button><label for="code">在新设备上粘贴备份码，恢复会覆盖那里的进度：</label><textarea id="code" rows="3" autocomplete="off" spellcheck="false"></textarea><button class="sec" id="rs" data-a="rs">恢复进度</button></div>`:''}${U.msg?`<p class="out" role="status">${U.msg}</p>`:''}
+ <button class="txt" id="bk" data-a="bk">${U.bk?'收起':'备份或恢复进度'}</button>
+ ${fin||all.length?(U.ask?`<div class="rev"><p>清空全部进度和错题？</p><span><button id="no" data-a="ask">取消</button><button id="yes" data-a="wipe">清空</button></span></div>`:`<button class="txt" id="ask" data-a="ask">重置进度</button>`):''}</main>`}
+const bar=(p,t)=>`<div class="col bar"><button id="quit" data-a="home" aria-label="退出，回到首页">×</button><div role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100" aria-label="进度"><i style="width:${p}%"></i></div><span>${t}</span></div>`;
+const cells=f=>`<div class="grid n">${N.map(v=>`<span class="${f(v)}">${v}</span>`).join('')}</div>`;
+function widget(w,c){
+ if(w=='draw')return cells(v=>v===U.hit?'hit':'in')+`<button class="sec" id="roll" data-a="roll">调用 randomize()</button><p class="out" aria-live="polite">${U.hit==null?'蓝色格子都是合法值。点一下按钮抽一个。':`返回 1，addr = ${U.hit}`}</p>`;
+ if(w=='cons'){const ok=N.filter(v=>U.cons.every(i=>c.cs[i][1](v)));
+  return `<div class="tog">${c.cs.map((t,i)=>`<button id="c${i}" data-a="con" data-v="${i}" aria-pressed="${U.cons.includes(i)}"><i></i><code>${esc(t[0])}</code></button>`).join('')}</div>`+cells(v=>ok.includes(v)?'in':'')+
+  `<p class="out ${ok.length?'':'no'}" aria-live="polite">${ok.length?`${c.v||'addr'} 还剩 ${ok.length} 个合法值`:'条件互相矛盾，没有合法值。randomize() 返回 0，变量保持原来的值。'}</p>`}
+ if(w=='dist'){const s=c.sp[U.sp],t=s.w.reduce((a,b)=>a+b[1],0);
+  return `<div class="seg">${c.sp.length>1?c.sp.map((x,i)=>`<button id="s${i}" data-a="sp" data-v="${i}" aria-pressed="${U.sp==i}">${x.l}</button>`).join(''):''}</div><pre>${hl(s.c)}</pre><div class="dist">${s.w.map((x,i)=>`<div><code>${x[0]}</code><i style="width:${x[1]/t*100}%"></i><span>${+(x[1]/t*100).toFixed(1)}%${U.cnt?`，${U.cnt[i]} 次`:''}</span></div>`).join('')}</div><button class="sec" id="draw" data-a="draw">抽 100 次看看</button><p class="out" aria-live="polite">${s.t}</p>`}
+ if(w=='pair'){const f=(m,l)=>U.cons.every(i=>c.cs[i][1](m,l)),n=N.filter(k=>f(k>>3,k&7)).length;
+  return `<div class="tog">${c.cs.map((t,i)=>`<button id="c${i}" data-a="con" data-v="${i}" aria-pressed="${U.cons.includes(i)}"><i></i><code>${esc(t[0])}</code></button>`).join('')}</div><div class="pair">${[0,1].map(m=>`<p>mode = ${m} 时的 len</p><div class="grid n">${N.slice(0,8).map(l=>`<span class="${f(m,l)?'in':''}">${l}</span>`).join('')}</div>`).join('')}</div><p class="out" aria-live="polite">一共 ${n} 种合法组合</p>`}
+ if(w=='arr'){const a=U.arr=U.arr||gen(c),z=a.reduce((x,y)=>x+y,0);
+  return `<div class="tog">${c.cs.map((t,i)=>`<button id="c${i}" data-a="con" data-v="${i}" aria-pressed="${U.cons.includes(i)}"><i></i><code>${esc(t[0])}</code></button>`).join('')}</div><div class="arr n">${a.map(v=>`<span>${v}</span>`).join('')}</div><button class="sec" id="arr" data-a="arr">再随机一次</button><p class="out" aria-live="polite">${c.sum?`真实总和 ${z}，只留 4 位是 ${z%16}`:`d.size() = ${a.length}`}</p>`}
+ if(w=='beat')return `<p>len</p><div class="seg">${[0,1,3,7,15].map(v=>`<button id="len${v}" data-a="len" data-v="${v}" aria-pressed="${U.len==v}">${v}</button>`).join('')}</div><p>size</p><div class="seg">${[0,1,2,3].map(v=>`<button id="size${v}" data-a="size" data-v="${v}" aria-pressed="${U.size==v}">${v}</button>`).join('')}</div><div class="grid n">${N.map(i=>`<span class="${i<=U.len?'in':''}">${i<=U.len?(1<<U.size)+'B':''}</span>`).join('')}</div><p class="out" aria-live="polite">${U.len+1} 拍 × ${1<<U.size} 字节 = ${(U.len+1)<<U.size} 字节</p>`;
+ if(w=='kb'){const a=c.at[U.sp],e=a+64,x=v=>(v-0xF60)/256*100;
+  return `<div class="seg">${c.at.map((v,i)=>`<button id="s${i}" data-a="sp" data-v="${i}" aria-pressed="${U.sp==i}"><code>addr = 0x${v.toString(16).toUpperCase()}</code></button>`).join('')}</div><div class="kb"><b>4KB 边界<br>0x1000</b><i style="left:${x(a)}%;width:${(Math.min(e,4096)-a)/2.56}%"></i>${e>4096?`<i class="over" style="left:62.5%;width:${(e-4096)/2.56}%"></i>`:''}</div><p class="out ${e>4096?'no':''}" aria-live="polite">${a} + 64 = ${e}，${e>4096?`超出边界 ${e-4096} 字节，不合法`:e==4096?'刚好用到边界前最后一个字节，合法':'没有碰到边界，合法'}</p>`}
+
+ if(w=='seq'){const row=(n,a,rep)=>`<div><code>${n}</code>${a.map((v,i)=>`<span class="n ${rep&&a[i-1]===v?'rep':''} ${!rep&&i==4?'cut':''}">${v}</span>`).join('')}</div>`;
+  return `<pre>${hl('rand  bit [1:0] a;\nrandc bit [1:0] b;')}</pre><div class="seq">${row('rand',U.a,1)}${row('randc',U.b,0)}</div><button class="sec" id="seq" data-a="seq">${U.a.length>=8?'清空重来':'各抽一次'}</button><p class="out" aria-live="polite">${U.a.length>=8?'randc 两轮各把 0、1、2、3 发了一遍。':U.a.length>=4?'randc 第一轮已发完，继续抽会开始新一轮。':'多点几次。rand 中红色表示和上一次相同。'}</p>`}
+ return `<pre>${hl('constraint c { addr inside {[4:11]}; }\n\n'+(U.w?'p.randomize() with { addr > 8; }':'p.randomize()'))}</pre><div class="tog"><button id="w" data-a="w" aria-pressed="${U.w}"><i></i><code>with { addr &gt; 8; }</code></button></div>`+cells(v=>v>=4&&v<=11&&(!U.w||v>8)?'in':'')+`<p class="out" aria-live="polite">${U.w?'只剩 9、10、11。12 以上仍被类里的约束挡住。':'类约束允许 4 到 11。'}</p>`}
+function learn(){const c=L().cards[S.i];
+ return `<div class="les">${bar((S.i+1)/L().cards.length*100,`${S.i+1}/${L().cards.length}`)}<main class="col main"><h2>${c.t}</h2><p>${c.p}</p>${c.c?`<pre>${hl(c.c)}</pre>`:''}${widget(c.w,c)}${c.q?`<p>${c.q}</p>`:''}</main>
+ <div class="foot"><div class="col" style="display:flex;gap:10px">${S.i?'<button class="sec" id="prev" data-a="prev">上一张</button>':''}<button class="go" id="next" data-a="next">${S.i<L().cards.length-1?'继续':'开始练习'}</button></div></div></div>`}
+const right=q=>q.type=='grid'?N.every(v=>q.f(v)==U.set.includes(v)):U.pick===q.a;
+function quiz(){const q=Q(S.queue[0]),d=U.done,r=d&&right(q),dis=d?'disabled':'';
+ const cl=i=>d?(i===q.a?(r?'good':'good'):i===U.pick?'bad':''):i===U.pick?'sel':'';
+ let b='';
+ if(q.type=='grid')b=`<pre>${hl(q.c)}</pre><div class="grid n" role="group" aria-label="可多选">${N.map(v=>{const s=U.set.includes(v),k=q.f(v);return `<button id="g${v}" data-a="cell" data-v="${v}" aria-pressed="${s}" ${dis} class="${d?(k?(s?'good':'lost'):s?'bad':''):s?'sel':''}">${v}</button>`}).join('')}</div>`;
+ if(q.type=='opt')b=(q.c?`<pre>${hl(q.c)}</pre>`:'')+`<div class="opt">${q.o.map((o,i)=>`<button id="o${i}" data-a="pick" data-v="${i}" aria-pressed="${U.pick===i}" ${dis} class="${cl(i)}">${q.mono?`<pre>${esc(o)}</pre>`:o}</button>`).join('')}</div>`;
+ if(q.type=='line')b=`<div class="lines n">${q.c.split('\n').map((l,i)=>`<button id="l${i}" data-a="pick" data-v="${i}" aria-pressed="${U.pick===i}" ${dis} class="${cl(i)}">${hl(l)}</button>`).join('')}</div>`;
+ const can=q.type=='grid'?U.set.length:U.pick!=null,again=S.miss.includes(q.id)&&!(d&&U.first);
+ return `<div class="les">${bar(S.solved.length/S.ids.length*100,`${S.solved.length}/${S.ids.length}`)}<main class="col main">${again?'<p class="note">刚才答错的题，再来一次</p>':''}<h2>${q.q}</h2>${b}</main>
+ <div class="foot ${d?(r?'y':'x'):''}" aria-live="polite"><div class="col">${d?`<strong>${r?'答对了':'不对，看看原因'}</strong><p>${esc(q.e)}</p><button class="go" id="go" data-a="cont">继续</button>`:`<button class="go" id="go" data-a="check" ${can?'':'disabled'}>检查</button>`}</div></div></div>`}
+function done(){const n=S.ids.length,g=n-S.miss.length;
+ return `<header class="fin"><div class="col"><h1>${S.mode=='lesson'?`第 ${S.cur+1} 课完成`:'复习完成'}</h1><p class="big n">${g}/${n}</p><p>首次答对。${S.miss.length?'答错的题你后来都做对了，之后还会再出现。':'没有错题。'}</p></div></header>
+ <main class="col dock"><ul class="list">${S.ids.map(i=>{const m=S.miss.includes(i),v=S.rev[i];return `<li>${Q(i).k}<span class="${m?'':'k'}">${m&&v?nice(v.due)+'复习':'首次答对'}</span></li>`}).join('')}</ul>${S.mode=='lesson'&&S.cur<4?`<button class="go" id="nx" data-a="nx">下一课：${LESS[S.cur+1].n}</button><button class="sec" id="home" data-a="home">回到地图</button>`:'<button class="go" id="home" data-a="home">回到地图</button>'}</main>`}
+function render(top){const f=document.activeElement&&document.activeElement.id;
+ $('#app').innerHTML={home,learn,quiz,done}[S.view]();save();
+ if(top){scrollTo(0,0)}else if(f){const e=document.getElementById(f);if(e&&!e.disabled)e.focus({preventScroll:true})}}
+
+/* ---------- 操作 ---------- */
+const go=v=>{S.view=v;resetU();render(1)};
+const quizFrom=(ids,mode)=>{Object.assign(S,{ids,queue:[...ids],solved:[],miss:[],mode});go('quiz')};
+const A={
+ home(){go('home')},start(){S.i=0;go('learn')},drill(){quizFrom(L().qs.map(q=>q.id),'lesson')},
+ rev(){const d=due();quizFrom(d.length?d:Object.keys(S.rev).filter(Q),'review')},
+ nx(){S.cur++;S.i=0;go('learn')},
+ bk(){U.bk=!U.bk;U.msg='';render()},
+ cp(){const c=btoa(JSON.stringify({best:S.best,rev:S.rev}));const no=()=>{U.msg='没能自动复制，备份码已放进下面的输入框，请手动全选复制。';render();$('#code').value=c};
+  try{navigator.clipboard.writeText(c).then(()=>{U.msg='备份码已复制，可以存到备忘录里。';render()},no)}catch(e){no()}},
+ rs(){try{const o=JSON.parse(atob($('#code').value.trim())),b={},v={};
+   for(const k in o.best){const n=Math.trunc(+o.best[k]);if(LESS[k]&&n>=0&&n<=LESS[k].qs.length)b[+k]=n}
+   for(const k in o.rev){const x=o.rev[k];if(Q(k)&&/^\d{4}-\d\d-\d\d$/.test(x.due)&&GAP[x.step])v[k]={step:+x.step,due:x.due}}
+   if(!o.best||!o.rev)throw 0;S.best=b;S.rev=v;U.bk=false;U.msg='进度已恢复。'}catch(e){U.msg='这段备份码不完整，请重新复制一次。'}render()},
+ ask(){U.ask=!U.ask;render()},wipe(){S=fresh();go('home')},
+ sel(v){S.cur=v;U.ask=false;render()},
+ sp(v){U.sp=v;U.cnt=null;render()},
+ draw(){const w=L().cards[S.i].sp[U.sp].w,t=w.reduce((a,b)=>a+b[1],0);U.cnt=w.map(()=>0);for(let n=0;n<100;n++){let x=Math.random()*t,i=0;while(i<w.length-1&&(x-=w[i][1])>=0)i++;U.cnt[i]++}render()},
+ arr(){U.arr=gen(L().cards[S.i]);render()},
+ len(v){U.len=v;render()},size(v){U.size=v;render()},
+ prev(){S.i--;go('learn')},next(){if(S.i<L().cards.length-1){S.i++;go('learn')}else A.drill()},
+ roll(){U.hit=rnd(N);render()},
+ con(v){const c=L().cards[S.i];if(c.one)U.cons=[v];else U.cons=U.cons.includes(v)?U.cons.filter(x=>x!=v):[...U.cons,v];if(c.w=='arr')U.arr=gen(c);render()},
+ seq(){if(U.a.length>=8){U.a=[];U.b=[];U.bag=[]}else{if(!U.bag.length)U.bag=[0,1,2,3];const x=rnd(U.bag);U.bag=U.bag.filter(y=>y!=x);U.b.push(x);U.a.push(rnd([0,1,2,3]))}render()},
+ w(){U.w=!U.w;render()},
+ cell(v){U.set=U.set.includes(v)?U.set.filter(x=>x!=v):[...U.set,v];render()},
+ pick(v){U.pick=v;render()},
+ check(){const q=Q(S.queue[0]);U.done=true;U.ok=right(q);
+  if(!U.ok&&!S.miss.includes(q.id)){S.miss.push(q.id);U.first=true;S.rev[q.id]={step:0,due:day(GAP[0])}}
+  render();$('#go').focus({preventScroll:true})},
+ cont(){const id=S.queue.shift();
+  if(U.ok){S.solved.push(id);const v=S.rev[id];
+   if(S.mode=='review'&&v&&!S.miss.includes(id)&&v.due<=day()){v.step++;if(v.step>=GAP.length)delete S.rev[id];else v.due=day(GAP[v.step])}}
+  else S.queue.push(id);
+  if(S.queue.length)go('quiz');else{if(S.mode=='lesson')S.best[S.cur]=S.ids.length-S.miss.length;go('done')}}
+};
+$('#app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v==null?undefined:+b.dataset.v)});
+$('#app').addEventListener('keydown',e=>{const g=e.target.closest('g[data-a]');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();A[g.dataset.a](+g.dataset.v)}});
+render(1);
+}
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})</script></body></html>
